@@ -1,0 +1,20 @@
+<!doctype html>
+<head>
+    <meta charset="UTF-8">
+    <title> RESULT </title>
+</head>
+<body>
+    <h1> WATERMARKING DONE </h1>
+    <img
+        src="{{ url_for('show_result', name=filename) }}"
+        alt="watermarked image"
+        style="max-width: 100%; max-height: 600px;"
+    >
+    <p>
+        <a href="{{ url_for('download_result', name=filename) }}">
+            <button type="button"> download </button>
+        </a>
+    </p>
+
+</body>
+</html>
