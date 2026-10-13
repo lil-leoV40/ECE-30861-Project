@@ -1,0 +1,4 @@
+img_upload_web/uploads/
+img_upload_web/outputs/
+__pycache__/
+*.pyc
