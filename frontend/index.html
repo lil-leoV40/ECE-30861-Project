@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Media Watermarking</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main>
+    <h1>AI Media Watermarking</h1>
+    <p>Upload media to embed or detect a watermark.</p>
+    <form id="watermark-form">
+      <label for="media-file">Media file</label>
+      <input id="media-file" type="file" accept=".png,.jpg,.jpeg,.wav,.mp3,.mp4" aria-describedby="file-help file-details error" required>
+      <small id="file-help">PNG, JPEG, WAV, MP3, or MP4. Maximum 100 MB.</small>
+      <p id="file-details">No file selected.</p>
+      <label for="operation">Operation</label>
+      <select id="operation">
+        <option value="embed">Embed watermark</option>
+        <option value="detect">Detect watermark</option>
+      </select>
+      <button id="submit-button" type="submit" disabled>Submit</button>
+    </form>
+    <p id="status" role="status" aria-live="polite" hidden></p>
+    <p id="error" role="alert" hidden></p>
+    <section id="results" aria-labelledby="results-heading" hidden>
+      <h2 id="results-heading">Results</h2>
+      <dl id="detection-results"></dl>
+      <a id="download-link" hidden>Download processed file</a>
+    </section>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

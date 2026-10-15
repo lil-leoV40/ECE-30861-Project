@@ -19,9 +19,6 @@ servers:
   - url: http://localhost:8000
     description: Local development server
 
-security:
-  - ApiKeyAuth: []
-
 tags:
   - name: Watermarking
     description: Embed watermarks into media
@@ -36,7 +33,6 @@ paths:
       tags: [System]
       summary: Check that the service is running
       operationId: getHealth
-      security: []            # no API key needed
       responses:
         '200':
           description: Service is up
@@ -79,8 +75,6 @@ paths:
                 $ref: '#/components/schemas/Job'
         '400':
           $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
         '415':
@@ -100,8 +94,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Job'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -126,8 +118,6 @@ paths:
               schema: { type: string, format: binary }
             video/mp4:
               schema: { type: string, format: binary }
-        '401':
-          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -163,20 +153,12 @@ paths:
                 $ref: '#/components/schemas/DetectionResult'
         '400':
           $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
 
 components:
-  securitySchemes:
-    ApiKeyAuth:
-      type: apiKey
-      in: header
-      name: X-API-Key
-
   parameters:
     JobId:
       name: jobId
@@ -194,16 +176,12 @@ components:
 
     WatermarkRequest:
       type: object
-      required: [file, generator]
+      required: [file]
       properties:
         file:
           type: string
           format: binary
           description: "Supported: PNG, JPEG, WAV, MP3, MP4. Max 100 MB."
-        generator:
-          type: string
-          description: Name of the AI model that produced the media
-          example: stable-diffusion-xl
         payload:
           type: string
           maxLength: 64
@@ -246,9 +224,6 @@ components:
           example: 0.97
         mediaKind:
           $ref: '#/components/schemas/MediaKind'
-        generator:
-          type: [string, null]
-          description: Model name recovered from the watermark, if detected
         payload:
           type: [string, null]
           description: Custom payload recovered from the watermark, if any
@@ -267,11 +242,6 @@ components:
   responses:
     BadRequest:
       description: Request was malformed or missing required fields
-      content:
-        application/json:
-          schema: { $ref: '#/components/schemas/Error' }
-    Unauthorized:
-      description: Missing or invalid API key
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
