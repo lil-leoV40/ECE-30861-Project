@@ -5,6 +5,7 @@ from flask import (
     redirect, url_for, render_template,
     send_from_directory, jsonify
 )
+from flask_cors import CORS
 from werkzeug.utils import secure_filename
 from uuid import uuid4
 from img_upload_web.watermark import embed_watermark
@@ -24,7 +25,16 @@ ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg'}
 
 # Configure the app and limit upload requests to 100 MB
 app = Flask(__name__)
-app.secret_key = "local-dev-key"
+CORS(app, resources={
+    r"/watermark-jobs.*": {
+        "origins": [
+            "http://127.0.0.1:5500",
+            "http://localhost:5500"
+        ],
+        "methods": ["GET", "POST"]
+    }
+})
+
 app.config['UPLOAD_FOLDER'] = str(UPLOAD_FOLDER)
 app.config['MAX_CONTENT_LENGTH'] = 100 * 1000 * 1000
 
@@ -44,7 +54,43 @@ def health():
 def process_image(file, job_id):
     filename = secure_filename(file.filename)
     input_path = UPLOAD_FOLDER / f"{job_id}_{filename}"
-    output_name = f"{job_id}_watermark."
+    
+    output_format = file.filename.rsplit('.', 1)[1].lower()
+    output_name = f"{job_id}_watermark.{output_format}"
+    output_path = OUTPUT_FOLDER / output_name
+
+    try:
+        file.save(input_path)
+        embed_watermark(input_path, output_path)
+    except Exception:
+        output_path.unlink(missing_ok=True)
+        raise
+    finally:
+        input_path.unlink(missing_ok=True)
+
+    return output_name
+
+def create_image_job(file):
+    job_id = str(uuid4())
+    created_at = datetime.now(timezone.utc).isoformat()
+
+    output_name = process_image(file, job_id)
+
+    job = {
+        "id": job_id,
+        "status": "completed",
+        "mediaKind": "image",
+        "createdAt": created_at,
+        "resultUrl": f"/watermark-jobs/{job_id}/result"
+    }
+
+    jobs[job_id] = {
+        "job": job,
+        "output_name": output_name
+    }
+
+    return job
+
 # Upload an image and return the completed job
 @app.route('/watermark-jobs', methods=['POST'])
 def create_watermark_job():
@@ -62,42 +108,19 @@ def create_watermark_job():
             "message": "Only PNG and JPEG images are supported."
         }), 415
 
-    job_id = str(uuid4())
-    filename = secure_filename(file.filename)
-    input_path = UPLOAD_FOLDER / f"{job_id}_{filename}"
-    output_name = f"{job_id}_watermark.png"
-    output_path = OUTPUT_FOLDER / output_name
-    created_at = datetime.now(timezone.utc).isoformat()
-
     try:
-        file.save(input_path)
-        embed_watermark(input_path, output_path)
+        job = create_image_job(file)
     except Exception:
         app.logger.exception("Watermark processing failed")
-        output_path.unlink(missing_ok=True)
         return jsonify({
             "code": "processing_failed",
             "message": "Could not process the image."
         }), 500
-    finally:
-        input_path.unlink(missing_ok=True)
-
-    job = {
-        "id": job_id,
-        "status": "completed",
-        "mediaKind": "image",
-        "createdAt": created_at,
-        "resultUrl": f"/watermark-jobs/{job_id}/result"
-    }
-
-    jobs[job_id] = {
-        "job": job,
-        "output_name": output_name
-    }
-
+    
     return jsonify(job), 201, {
-        "Location": f"/watermark-jobs/{job_id}"
+        "Location": f"/watermark-jobs/{job['id']}"
     }
+
 
 # Return the status of a watermarking job
 @app.route('/watermark-jobs/<job_id>', methods=['GET'])

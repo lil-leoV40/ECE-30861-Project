@@ -21,4 +21,7 @@ def embed_watermark(input_path, output_path):
     y = img.height - text_height - margin - top
 
     draw.text((x, y), text, fill="blue", font=font)
-    img.save(output_path, format="PNG")
+
+    extension = output_path.suffix.lower()
+    image_format = "PNG" if extension == ".png" else "JPEG"
+    img.save(output_path, format=image_format)
