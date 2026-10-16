@@ -3,11 +3,12 @@ from pathlib import Path
 from flask import (
     Flask, flash, request,
     redirect, url_for, render_template,
-    send_from_directory
+    send_from_directory, jsonify
 )
 from werkzeug.utils import secure_filename
 from uuid import uuid4
 from img_upload_web.watermark import embed_watermark
+from datetime import datetime, timezone
 
 # Set up folders for original and processed images
 BASE_DIR = Path(__file__).resolve().parent
@@ -21,74 +22,117 @@ OUTPUT_FOLDER.mkdir(exist_ok=True)
 # Define allowed image extensions
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg'}
 
-# Configure the app and limit upload requests to 16 MB
+# Configure the app and limit upload requests to 100 MB
 app = Flask(__name__)
 app.secret_key = "local-dev-key"
 app.config['UPLOAD_FOLDER'] = str(UPLOAD_FOLDER)
-app.config['MAX_CONTENT_LENGTH'] = 16 * 1000 * 1000
+app.config['MAX_CONTENT_LENGTH'] = 100 * 1000 * 1000
 
+# Store job information while the server is running
+jobs = {}
 
 # Check the file extension
 def allowed_file(filename):
     return '.' in filename and \
         filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
+# Check whether the backend is running
+@app.route('/health', methods=['GET'])
+def health():
+    return jsonify({"status": "ok"}), 200
 
-# Serve the original uploaded image
-@app.route('/uploads/<name>')
-def download_file(name):
-    return send_from_directory(app.config['UPLOAD_FOLDER'], name)
+def process_image(file, job_id):
+    filename = secure_filename(file.filename)
+    input_path = UPLOAD_FOLDER / f"{job_id}_{filename}"
+    output_name = f"{job_id}_watermark."
+# Upload an image and return the completed job
+@app.route('/watermark-jobs', methods=['POST'])
+def create_watermark_job():
+    file = request.files.get('file')
 
+    if file is None or not file.filename:
+        return jsonify({
+            "code": "bad_request",
+            "message": "Select a file."
+        }), 400
 
-# Display the upload page and process uploads
-@app.route('/', methods=['GET', 'POST'])
-def upload_file():
-    if request.method == 'POST':
-        # Check whether the request includes a file
-        if 'file' not in request.files:
-            flash('No file part')
-            return redirect(request.url)
+    if not allowed_file(file.filename):
+        return jsonify({
+            "code": "unsupported_media_type",
+            "message": "Only PNG and JPEG images are supported."
+        }), 415
 
-        file = request.files['file']
+    job_id = str(uuid4())
+    filename = secure_filename(file.filename)
+    input_path = UPLOAD_FOLDER / f"{job_id}_{filename}"
+    output_name = f"{job_id}_watermark.png"
+    output_path = OUTPUT_FOLDER / output_name
+    created_at = datetime.now(timezone.utc).isoformat()
 
-        # Check whether the user selected a file
-        if not file.filename:
-            flash('No selected file')
-            return redirect(request.url)
+    try:
+        file.save(input_path)
+        embed_watermark(input_path, output_path)
+    except Exception:
+        app.logger.exception("Watermark processing failed")
+        output_path.unlink(missing_ok=True)
+        return jsonify({
+            "code": "processing_failed",
+            "message": "Could not process the image."
+        }), 500
+    finally:
+        input_path.unlink(missing_ok=True)
 
-        if file and allowed_file(file.filename):
-            # Generate unique filenames and set file paths
-            file_id = uuid4().hex
-            filename = secure_filename(file.filename)
-            input_path = UPLOAD_FOLDER / f"{file_id}_{filename}"
-            output_name = f"{file_id}_watermark.png"
-            output_path = OUTPUT_FOLDER / output_name
+    job = {
+        "id": job_id,
+        "status": "completed",
+        "mediaKind": "image",
+        "createdAt": created_at,
+        "resultUrl": f"/watermark-jobs/{job_id}/result"
+    }
 
-            # Save the original image and apply the watermark
-            file.save(input_path)
-            embed_watermark(input_path, output_path)
+    jobs[job_id] = {
+        "job": job,
+        "output_name": output_name
+    }
 
-            # Redirect to the result page
-            return redirect(url_for('result_page', name=output_name))
+    return jsonify(job), 201, {
+        "Location": f"/watermark-jobs/{job_id}"
+    }
 
-    return render_template("upload.html")
+# Return the status of a watermarking job
+@app.route('/watermark-jobs/<job_id>', methods=['GET'])
+def get_watermark_job(job_id):
+    record = jobs.get(job_id)
 
+    if record is None:
+        return jsonify({
+            "code": "not_found",
+            "message": "Job not found."
+        }), 404
 
-# Display the result page
-@app.route('/result/<name>')
-def result_page(name):
-    return render_template("result.html", filename=name)
+    return jsonify(record["job"]), 200
 
+# Download the watermarked image for a job
+@app.route('/watermark-jobs/<job_id>/result', methods=['GET'])
+def get_watermark_job_result(job_id):
+    record = jobs.get(job_id)
 
-# Serve the watermarked image for preview
-@app.route('/output/<name>')
-def show_result(name):
-    return send_from_directory(str(OUTPUT_FOLDER), name)
+    if record is None:
+        return jsonify({
+            "code": "not_found",
+            "message": "Job not found."
+        }), 404
 
+    output_name = record["output_name"]
 
-# Download the watermarked image
-@app.route('/download/<name>')
-def download_result(name):
+    if not (OUTPUT_FOLDER / output_name).is_file():
+        return jsonify({
+            "code": "not_found",
+            "message": "Result file not found."
+        }), 404
+
     return send_from_directory(
-        str(OUTPUT_FOLDER), name, as_attachment=True
+        str(OUTPUT_FOLDER),
+        output_name,
+        as_attachment=True
     )
