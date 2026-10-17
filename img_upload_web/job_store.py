@@ -89,3 +89,30 @@ def get_job_record(job_id):
         "job": job,
         "output_name": row["output_name"]
     }
+
+def fail_interrupted_jobs():
+    with closing(connect_db()) as connection:
+        with connection:
+            cursor = connection.execute("""
+                UPDATE jobs
+                SET status = ?, error = ?
+                WHERE status IN (?, ?)
+            """, (
+                "failed",
+                "Processing was interrupted by a server restart.",
+                "queued",
+                "processing"
+            ))
+
+            return cursor.rowcount
+
+def get_expired_jobs(cutoff):
+    with closing(connect_db()) as connection:
+        rows = connection.execute("""
+            SELECT id, output_name
+            FROM jobs
+            WHERE status IN ('completed', 'failed')
+              AND julianday(created_at) <= julianday(?)
+        """, (cutoff,)).fetchall()
+
+    return [dict(row) for row in rows]
