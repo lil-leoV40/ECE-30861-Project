@@ -10,7 +10,7 @@ from img_upload_web.watermark import embed_watermark
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
-
+from PIL import Image, UnidentifiedImageError
 
 
 # Set up folders for original and processed images
@@ -50,6 +50,20 @@ def allowed_file(filename):
     return '.' in filename and \
         filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
+def validate_image(file):
+    try:
+        with Image.open(file.stream) as image:
+            actual_format = image.format
+            image.verify()
+    finally:
+        file.stream.seek(0)
+
+    extension = file.filename.rsplit('.', 1)[1].lower()
+    expected_format = "PNG" if extension == "png" else "JPEG"
+
+    if actual_format != expected_format:
+        raise ValueError("The image format does not match its extension.")
+        
 # Check whether the backend is running
 @app.route('/health', methods=['GET'])
 def health():
@@ -140,6 +154,14 @@ def create_watermark_job():
         }), 415
 
     try:
+        validate_image(file)
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
+        return jsonify({
+            "code": "bad_request",
+            "message": "Upload a valid PNG or JPEG image matching its extension."
+        }), 400
+
+    try:
         job = create_image_job(file)
     except Exception:
         app.logger.exception("Watermark processing failed")
@@ -147,7 +169,7 @@ def create_watermark_job():
             "code": "processing_failed",
             "message": "Could not process the image."
         }), 500
-    
+
     return jsonify(job), 202, {
         "Location": f"/watermark-jobs/{job['id']}"
     }
