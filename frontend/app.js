@@ -11,7 +11,7 @@ const errorBox = $('#error');
 const results = $('#results');
 const download = $('#download-link');
 const detection = $('#detection-results');
-const extensions = new Set(['png', 'jpg', 'jpeg']);
+const extensions = new Set(['png', 'jpg', 'jpeg', 'wav', 'mp3', 'mp4']);
 let downloadUrl = null;
 
 function clearResults() {
@@ -36,10 +36,10 @@ function showError(message) {
 function validateFile(file) {
   if (!file) throw new Error('Select a file first.');
   if (!extensions.has(file.name.split('.').pop().toLowerCase())) {
-    throw new Error('This release supports PNG or JPEG photos only.');
+    throw new Error('Unsupported file type. Choose PNG, JPEG, WAV, MP3, or MP4.');
   }
   if (!file.size) throw new Error('The selected file is empty.');
-  if (file.size > 15_500_000) throw new Error('The selected photo exceeds the 15.5 MB file limit (16 MB including upload overhead).');
+  if (file.size > 100_000_000) throw new Error('The selected file exceeds the 100 MB limit.');
 }
 
 function updateSubmit() {
