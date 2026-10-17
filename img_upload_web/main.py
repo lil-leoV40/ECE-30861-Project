@@ -195,6 +195,14 @@ def create_image_job(file):
 def create_watermark_job():
     file = request.files.get('file')
 
+    payload = request.form.get("payload")
+
+    if payload is not None and len(payload) > 64:
+        return jsonify({
+            "code": "bad_request",
+            "message": "Payload must be 64 characters or fewer."
+        }), 400
+
     if file is None or not file.filename:
         return jsonify({
             "code": "bad_request",

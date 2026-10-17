@@ -3,3 +3,6 @@
 
 /img_upload_web/jobs.db
 /img_upload_web/jobs.db-*
+
+__pycache__/
+*.pyc
