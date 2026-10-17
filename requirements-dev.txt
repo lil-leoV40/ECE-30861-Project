@@ -1,0 +1,2 @@
+# NEW (tester): only needed to run the self-tests
+pytest

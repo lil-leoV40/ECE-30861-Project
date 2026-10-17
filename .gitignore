@@ -6,3 +6,11 @@
 
 __pycache__/
 *.pyc
+.myEnv/
+Phase3ClaudeOutputs/
+check_venv.ps1
+
+# claude's edits
+# NEW (tester): tester session database and reports saved by run_remote
+/tester/tester_state.db
+report_*.json

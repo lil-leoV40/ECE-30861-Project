@@ -1,0 +1,84 @@
+openapi: 3.1.1
+info:
+  title: ECE 30861 Watermarking Pod - System Test Endpoints (our team)
+  version: 0.1.0
+  description: |
+    The two endpoints every SYSTEM adds for cross-team testing. Our project
+    endpoints are described in ../../project_mockup.yaml (pod contract v0.1.0).
+
+    Preparation / reset / cleanup: our project API keeps no state between tests
+    (each test creates its own job), so setup only records the session ID.
+    Jobs created during a session expire under the normal retention rules.
+    Testers MAY send header X-Test-Session-Id on project requests; it is
+    currently ignored. System setup limit to register: <= 5 s.
+servers:
+  - url: https://<host>/system
+  - url: http://127.0.0.1:8080/system
+paths:
+  /test/setup:
+    post:
+      summary: Prepare resources for a session and return the same ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [session_id]
+              properties:
+                session_id: {type: string, minLength: 1, maxLength: 200}
+                setup: {type: object, description: "Pod starting data; our pod uses {}"}
+            example: {session_id: "run-123", setup: {}}
+      responses:
+        '201':
+          description: Ready
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [session_id]
+                properties: {session_id: {type: string}}
+        '400': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+  /test/report:
+    get:
+      summary: Code coverage measured for this session (currently unavailable -> nulls)
+      parameters:
+        - {name: session_id, in: query, required: true, schema: {type: string, minLength: 1}}
+      responses:
+        '200':
+          description: Coverage report
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [session_id, coverage]
+                properties:
+                  session_id: {type: string}
+                  coverage:
+                    type: object
+                    required: [code]
+                    properties:
+                      code:
+                        type: object
+                        required: [covered, total, basis]
+                        properties:
+                          covered: {type: [integer, 'null']}
+                          total: {type: [integer, 'null']}
+                          basis: {type: string, minLength: 1}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+components:
+  responses:
+    Error:
+      description: Error with code, message and source "system"
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [message, source]
+            properties:
+              code: {type: string}
+              message: {type: string, minLength: 1}
+              source: {type: string, enum: [system]}

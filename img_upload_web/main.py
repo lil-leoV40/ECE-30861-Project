@@ -20,9 +20,14 @@ from img_upload_web.job_store import (
     delete_job,
     get_job_record,
     fail_interrupted_jobs,
-    get_expired_jobs
+    get_expired_jobs,
+    # === NEW (cross-team testing) ===
+    insert_test_session,
+    get_test_session
+    # === END NEW ===
 )
 import sqlite3
+import json  # === NEW (cross-team testing): store setup data as text ===
 
 
 # Set up folders for original and processed images
@@ -94,6 +99,112 @@ def validate_image(file):
 @app.route('/health', methods=['GET'])
 def health():
     return jsonify({"status": "ok"}), 200
+
+# =============================================================================
+# === NEW (cross-team testing, Phase 3): system test endpoints ================
+# The course's "Cross-team Testing Interface" spec says every SYSTEM must add:
+#   POST /test/setup   -> prepare for a tester's session, return the same ID
+#   GET  /test/report  -> return code coverage measured for that session
+#
+# Decisions (the spec leaves these to each team / pod):
+# * Our project API is stateless between jobs: every test creates its own
+#   job and never depends on another test's job (Phase 2, Section 5.3). So
+#   "preparing" a session only means recording that the session ID exists.
+#   No reset or cleanup of jobs is needed; normal job expiry still applies.
+# * Setup finishes immediately, so /test/report never needs to return
+#   409 "preparation still in progress".
+# * We do not measure code coverage yet, so coverage.code is null with an
+#   explanation (the spec says to use null, never zero, when unavailable).
+# * Testers may send an "X-Test-Session-Id" header on project requests.
+#   We currently ignore it; it is there so a future version could link
+#   jobs to sessions (for per-session coverage) without changing testers.
+# * Error bodies on these two endpoints use {"message", "source"} exactly
+#   as the testing spec requires (plus "code", matching our other errors).
+
+MAX_SESSION_ID_LENGTH = 200  # DECISION: generous; UUIDs are 36 characters
+
+
+def test_error(status, code, message):
+    """JSON error body in the format required by the testing spec."""
+    return jsonify({
+        "code": code,
+        "message": message,
+        "source": "system"
+    }), status
+
+
+@app.route('/test/setup', methods=['POST'])
+def test_setup():
+    body = request.get_json(silent=True)
+
+    if not isinstance(body, dict):
+        return test_error(400, "bad_request",
+                          "Request body must be a JSON object.")
+
+    session_id = body.get("session_id")
+    if (not isinstance(session_id, str) or not session_id.strip()
+            or len(session_id) > MAX_SESSION_ID_LENGTH):
+        return test_error(400, "bad_request",
+                          "session_id must be a nonempty string of at most "
+                          f"{MAX_SESSION_ID_LENGTH} characters.")
+
+    # "setup" holds pod-defined starting data. Our pod needs none, so we
+    # accept a missing value or any JSON object and simply store it.
+    setup_data = body.get("setup", {})
+    if not isinstance(setup_data, dict):
+        return test_error(400, "bad_request",
+                          "setup must be a JSON object (use {} if empty).")
+
+    try:
+        created = insert_test_session(
+            session_id,
+            datetime.now(timezone.utc).isoformat(),
+            json.dumps(setup_data)
+        )
+    except sqlite3.Error:
+        app.logger.exception("Could not create test session")
+        return test_error(500, "setup_failed",
+                          "Could not initialize the session database.")
+
+    if not created:
+        return test_error(409, "conflict",
+                          "This session_id already exists.")
+
+    return jsonify({"session_id": session_id}), 201
+
+
+@app.route('/test/report', methods=['GET'])
+def test_report():
+    session_id = request.args.get("session_id")
+
+    if not session_id:
+        return test_error(400, "bad_request",
+                          "session_id query parameter is required.")
+
+    try:
+        session = get_test_session(session_id)
+    except sqlite3.Error:
+        app.logger.exception("Could not read test session")
+        return test_error(500, "database_error",
+                          "Could not read the session database.")
+
+    if session is None:
+        return test_error(404, "not_found", "Unknown session_id.")
+
+    return jsonify({
+        "session_id": session_id,
+        "coverage": {
+            "code": {
+                "covered": None,
+                "total": None,
+                "basis": ("Source lines; target instrumentation unavailable "
+                          "(img_upload_web does not measure code coverage yet)")
+            }
+        }
+    }), 200
+# === END NEW (cross-team testing) ============================================
+# =============================================================================
+
 
 # Remove a file without interrupting error handling
 def remove_file_safely(path):

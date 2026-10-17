@@ -1,0 +1,668 @@
+"""
+suite.py - WHAT the tester checks, and how one run is executed.
+
+Every test checks behavior promised by our pod's shared contract
+(project_mockup.yaml v0.1.0) and the acceptance criteria in our graded
+Phase 2 document (AC-01 .. AC-04). Tests only use the public project API, so
+they work against ANY team's system in the pod.
+
+Test plan (always run in this order, each reported exactly once):
+
+  T-01        GET /health answers 200 {"status": "ok"}
+  T-02..T-06  Watermark one PNG, JPEG, WAV, MP3, MP4 file          (AC-02, AC-01, AC-03)
+              upload -> 202 job -> poll until completed -> download a file
+              of the same format that differs from the original
+  T-07..T-11  /detect on each watermarked file says detected=true (AC-04)
+  T-12..T-16  /detect on each never-watermarked file says false    (AC-04)
+  T-17        A custom payload survives embed -> detect            (AC-04, contract)
+  T-18        Detection accuracy over T-07..T-16 is >= 90%          (AC-04 threshold)
+  T-19..T-25  Expected project errors: 415 unsupported type (embed and
+              detect), 400 missing file, 400 payload > 64 chars,
+              404 unknown job (status and result), 413 file > 100 MB
+
+Outcome rules (from the testing spec):
+  pass  - behavior matches expectations (including an EXPECTED project error)
+  fail  - we got a response we could judge, and it was wrong
+  error - something prevented judging it; "source" says where:
+            system        -> target answered 5xx, or reported a failed job
+            communication -> timeout / could not connect
+            tester        -> a bug or abort inside this tester
+  skip  - test not executed (e.g. it needed a file an earlier test could not make)
+"""
+
+import time
+import traceback
+import uuid
+
+import requests
+
+from tester import config
+from tester.client import RunBudgetExceeded, TargetClient
+
+
+# ---------------------------------------------------------------------------
+# Pod-defined lists used for coverage
+# ---------------------------------------------------------------------------
+
+# DECISION: our pod spec has no explicit "component list", so we use the parts
+# named in the Phase 2 architecture diagram (Web API: watermark-jobs, detect,
+# health) and behavioral model (image / audio / video watermarking, scanning),
+# plus job tracking and input validation, which both diagrams show.
+COMPONENTS = {
+    "C-01": "Health endpoint (/health)",
+    "C-02": "Image watermarking (PNG, JPEG)",
+    "C-03": "Audio watermarking (WAV, MP3)",
+    "C-04": "Video watermarking (MP4)",
+    "C-05": "Job tracking and result download (/watermark-jobs/{id}, /result)",
+    "C-06": "Watermark detection (/detect)",
+    "C-07": "Input validation (file type, size, required fields)",
+}
+
+# Acceptance criteria from the graded Phase 2 document, Section 4.1.
+CRITERIA = {
+    "AC-01": "Audio watermarking (REQ-01)",
+    "AC-02": "Image watermarking (REQ-02)",
+    "AC-03": "Video watermarking (REQ-03)",
+    "AC-04": "Detection of marked and unmarked files, >= 90% correct (REQ-04)",
+}
+
+# Media formats from the contract. magic = how a real file of that type starts.
+FORMATS = {
+    "png": {"sample": "sample.png", "control": "control.png", "mime": "image/png",
+            "kind": "image", "component": "C-02", "criterion": "AC-02"},
+    "jpeg": {"sample": "sample.jpg", "control": "control.jpg", "mime": "image/jpeg",
+             "kind": "image", "component": "C-02", "criterion": "AC-02"},
+    "wav": {"sample": "sample.wav", "control": "control.wav", "mime": "audio/wav",
+            "kind": "audio", "component": "C-03", "criterion": "AC-01"},
+    "mp3": {"sample": "sample.mp3", "control": "control.mp3", "mime": "audio/mpeg",
+            "kind": "audio", "component": "C-03", "criterion": "AC-01"},
+    "mp4": {"sample": "sample.mp4", "control": "control.mp4", "mime": "video/mp4",
+            "kind": "video", "component": "C-04", "criterion": "AC-03"},
+}
+
+MAX_UPLOAD_BYTES = 100_000_000   # contract: "Max 100 MB"; README: 100,000,000 bytes
+GENERATOR_NAME = "ece30861-pod-tester"
+TEST_PAYLOAD = "ece30861-pod-check"   # <= 64 characters, as the contract allows
+
+
+def looks_like(fmt, data):
+    """True if `data` starts the way a real file of format `fmt` does."""
+    if fmt == "png":
+        return data.startswith(b"\x89PNG\r\n\x1a\n")
+    if fmt == "jpeg":
+        return data.startswith(b"\xff\xd8\xff")
+    if fmt == "wav":
+        return data[:4] == b"RIFF" and data[8:12] == b"WAVE"
+    if fmt == "mp3":
+        return data.startswith(b"ID3") or (len(data) > 1 and data[0] == 0xFF
+                                            and (data[1] & 0xE0) == 0xE0)
+    if fmt == "mp4":
+        return data[4:8] == b"ftyp"
+    return False
+
+
+def load_fixture(name):
+    return (config.FIXTURES_DIR / name).read_bytes()
+
+
+# ---------------------------------------------------------------------------
+# Result helpers. Tests return one of these; the runner adds test_id.
+# ---------------------------------------------------------------------------
+
+def ok(message):
+    return {"outcome": "pass", "message": message}
+
+
+def bad(message):
+    return {"outcome": "fail", "message": message}
+
+
+def err(source, message):
+    return {"outcome": "error", "source": source, "message": message}
+
+
+def skipped(message):
+    return {"outcome": "skip", "message": message}
+
+
+def short(text, limit=200):
+    text = " ".join(str(text).split())
+    return text if len(text) <= limit else text[:limit] + "..."
+
+
+def server_message(resp):
+    """Best-effort human summary of a response body for our messages."""
+    try:
+        body = resp.json()
+        if isinstance(body, dict) and body.get("message"):
+            return f' (system said: "{short(body["message"], 120)}")'
+    except ValueError:
+        pass
+    return ""
+
+
+def wrong_status(resp, expected, what):
+    """A response with the wrong status: 5xx = system error, otherwise fail."""
+    text = f"{what}: expected HTTP {expected}; received {resp.status_code}{server_message(resp)}."
+    if resp.status_code >= 500:
+        return err("system", text)
+    return bad(text)
+
+
+def json_object(resp):
+    try:
+        body = resp.json()
+    except ValueError:
+        return None
+    return body if isinstance(body, dict) else None
+
+
+def check_error_body(resp, expected, what):
+    """For EXPECTED project errors: right status AND a contract Error body."""
+    if resp.status_code != expected:
+        return wrong_status(resp, expected, what)
+    body = json_object(resp)
+    if body is None or not isinstance(body.get("code"), str) \
+            or not isinstance(body.get("message"), str) or not body["message"]:
+        return bad(f"{what}: received HTTP {expected} as expected, but the body is not "
+                   "the contract's Error object with string 'code' and 'message'.")
+    return ok(f"{what}: expected HTTP {expected}; received {expected} "
+              f"with code '{short(body['code'], 60)}'.")
+
+
+# ---------------------------------------------------------------------------
+# Context shared by the tests within ONE run
+# ---------------------------------------------------------------------------
+
+class RunContext:
+    def __init__(self, client):
+        self.client = client
+        self.marked = {}     # fmt -> watermarked bytes from T-02..T-06
+        self.samples = []    # (label, verdict) for the AC-04 accuracy test
+        #   verdict: "correct" | "wrong" | "unevaluable"
+
+
+def check_job_body(body, kind):
+    """Problems with a Job object (contract schema 'Job'), as a list of strings."""
+    if body is None:
+        return ["the body is not a JSON object"]
+    problems = []
+    if not isinstance(body.get("id"), str) or not body.get("id"):
+        problems.append("missing string 'id'")
+    if body.get("status") not in ("queued", "processing", "completed", "failed"):
+        problems.append(f"invalid 'status' {body.get('status')!r}")
+    if body.get("mediaKind") != kind:
+        problems.append(f"expected mediaKind '{kind}', got {body.get('mediaKind')!r}")
+    if not isinstance(body.get("createdAt"), str):
+        problems.append("missing string 'createdAt'")
+    return problems
+
+
+def embed_and_download(ctx, fmt, payload=None):
+    """
+    Upload -> poll -> download. Returns (watermarked_bytes, None) on success,
+    or (None, result_dict) describing what went wrong.
+    """
+    spec = FORMATS[fmt]
+    original = load_fixture(spec["sample"])
+    form = {"generator": GENERATOR_NAME}   # DECISION: see note below
+    if payload is not None:
+        form["payload"] = payload
+    # NOTE: project_mockup.yaml v0.1.0 dropped the 'generator' field, but the
+    # graded Phase 2 contract made it REQUIRED. Sending it satisfies both
+    # versions; systems that do not use it simply ignore an extra form field.
+    resp = ctx.client.call("POST", "/watermark-jobs",
+                           files={"file": (spec["sample"], original, spec["mime"])},
+                           data=form)
+    if resp.status_code != 202:
+        return None, wrong_status(resp, 202, f"POST /watermark-jobs ({fmt.upper()})")
+    job = json_object(resp)
+    problems = check_job_body(job, spec["kind"])
+    if problems:
+        return None, bad(f"POST /watermark-jobs ({fmt.upper()}) returned 202 but the Job "
+                         f"body is invalid: {'; '.join(problems)}.")
+    job_id = job["id"]
+    if job_id not in resp.headers.get("Location", ""):
+        return None, bad("POST /watermark-jobs returned 202 without a Location header "
+                         "pointing at the new job (required by the contract).")
+
+    # Poll until finished. DECISION: wait at most JOB_TIMEOUT seconds per job.
+    give_up = time.monotonic() + config.JOB_TIMEOUT
+    while True:
+        status_resp = ctx.client.call("GET", f"/watermark-jobs/{job_id}")
+        if status_resp.status_code != 200:
+            return None, wrong_status(status_resp, 200, f"GET /watermark-jobs/{{id}} ({fmt.upper()})")
+        job = json_object(status_resp)
+        problems = check_job_body(job, spec["kind"])
+        if problems:
+            return None, bad(f"Job status body is invalid: {'; '.join(problems)}.")
+        if job["status"] == "completed":
+            break
+        if job["status"] == "failed":
+            # DECISION: a job that the system itself reports as failed is an
+            # "unexpected internal failure reported by the target" -> error/system.
+            return None, err("system", f"The {fmt.upper()} watermarking job failed on the "
+                                       f"system: {short(job.get('error') or 'no error text')}.")
+        if time.monotonic() > give_up:
+            return None, err("system", f"The {fmt.upper()} job was still "
+                                       f"'{job['status']}' after {config.JOB_TIMEOUT:.0f} s; "
+                                       "no result was available to evaluate.")
+        time.sleep(config.POLL_INTERVAL)
+
+    if not job.get("resultUrl"):
+        return None, bad("Job is 'completed' but has no 'resultUrl' (required when completed).")
+
+    result = ctx.client.call("GET", f"/watermark-jobs/{job_id}/result")
+    if result.status_code != 200:
+        return None, wrong_status(result, 200, "GET /watermark-jobs/{id}/result")
+    data = result.content
+    if not looks_like(fmt, data):
+        return None, bad(f"Downloaded result is not a valid {fmt.upper()} file "
+                         "(the contract says the result has the same format as the upload).")
+    # DECISION: accept the exact type or a generic binary type; the bytes matter most.
+    ctype = result.headers.get("Content-Type", "").split(";")[0].strip().lower()
+    allowed_types = {spec["mime"], "application/octet-stream"}
+    if fmt == "wav":
+        allowed_types |= {"audio/x-wav", "audio/wave", "audio/vnd.wave"}
+    if fmt == "jpeg":
+        allowed_types.add("image/jpg")
+    if ctype not in allowed_types:
+        return None, bad(f"Result Content-Type is '{ctype}', expected '{spec['mime']}'.")
+    if data == original:
+        return None, bad(f"The downloaded {fmt.upper()} file is byte-for-byte identical to "
+                         "the upload, so no watermark could have been added.")
+    return data, None
+
+
+# ---------------------------------------------------------------------------
+# The individual tests
+# ---------------------------------------------------------------------------
+
+def t_health(ctx):
+    resp = ctx.client.call("GET", "/health")
+    if resp.status_code != 200:
+        return wrong_status(resp, 200, "GET /health")
+    body = json_object(resp)
+    if not body or body.get("status") != "ok":
+        return bad(f'GET /health: expected {{"status": "ok"}}; received {short(resp.text, 80)!r}.')
+    return ok('GET /health: expected 200 {"status": "ok"}; received it.')
+
+
+def make_embed_test(fmt):
+    def test(ctx):
+        data, problem = embed_and_download(ctx, fmt)
+        if problem:
+            return problem
+        ctx.marked[fmt] = data
+        return ok(f"Expected a completed job and a modified {fmt.upper()} download; "
+                  f"received a {len(data):,}-byte {fmt.upper()} file that differs from the input.")
+    return test
+
+
+def detect(ctx, filename, data, mime):
+    return ctx.client.call("POST", "/detect", files={"file": (filename, data, mime)})
+
+
+def judge_detection(ctx, resp, fmt, expected):
+    """Shared checks for T-07..T-16. Also records a sample for AC-04 accuracy."""
+    spec = FORMATS[fmt]
+    if resp.status_code != 200:
+        verdict = "unevaluable" if resp.status_code >= 500 else "wrong"
+        ctx.samples.append((expected, verdict))
+        return wrong_status(resp, 200, f"POST /detect ({fmt.upper()})")
+    body = json_object(resp)
+    problems = []
+    if body is None:
+        problems.append("body is not a JSON object")
+    else:
+        if not isinstance(body.get("detected"), bool):
+            problems.append("'detected' is not true/false")
+        conf = body.get("confidence")
+        if isinstance(conf, bool) or not isinstance(conf, (int, float)) or not 0 <= conf <= 1:
+            problems.append("'confidence' is not a number from 0 to 1")
+        if body.get("mediaKind") != spec["kind"]:
+            problems.append(f"expected mediaKind '{spec['kind']}', got {body.get('mediaKind')!r}")
+    if problems:
+        ctx.samples.append((expected, "wrong"))
+        return bad(f"POST /detect ({fmt.upper()}) returned 200 but the DetectionResult is "
+                   f"invalid: {'; '.join(problems)}.")
+    if body["detected"] is not expected:
+        ctx.samples.append((expected, "wrong"))
+        return bad(f"Expected detected={str(expected).lower()} for the "
+                   f"{'watermarked' if expected else 'never-watermarked'} {fmt.upper()} file; "
+                   f"received detected={str(body['detected']).lower()}.")
+    ctx.samples.append((expected, "correct"))
+    return ok(f"Expected detected={str(expected).lower()}; received "
+              f"detected={str(expected).lower()} (confidence {body['confidence']}).")
+
+
+def make_detect_marked_test(fmt, needs):
+    def test(ctx):
+        if fmt not in ctx.marked:
+            return skipped(f"Not executed: {needs} did not produce a watermarked "
+                           f"{fmt.upper()} file to check.")
+        spec = FORMATS[fmt]
+        resp = detect(ctx, "marked_" + spec["sample"], ctx.marked[fmt], spec["mime"])
+        return judge_detection(ctx, resp, fmt, True)
+    return test
+
+
+def make_detect_control_test(fmt):
+    def test(ctx):
+        spec = FORMATS[fmt]
+        resp = detect(ctx, spec["control"], load_fixture(spec["control"]), spec["mime"])
+        return judge_detection(ctx, resp, fmt, False)
+    return test
+
+
+def t_payload_roundtrip(ctx):
+    data, problem = embed_and_download(ctx, "png", payload=TEST_PAYLOAD)
+    if problem:
+        return problem
+    resp = detect(ctx, "payload.png", data, "image/png")
+    if resp.status_code != 200:
+        return wrong_status(resp, 200, "POST /detect (payload check)")
+    body = json_object(resp) or {}
+    if body.get("detected") is not True:
+        return bad(f"Expected detected=true for the payload file; received {body.get('detected')!r}.")
+    if body.get("payload") != TEST_PAYLOAD:
+        return bad(f"Expected payload '{TEST_PAYLOAD}'; received {body.get('payload')!r}.")
+    return ok(f"Expected payload '{TEST_PAYLOAD}'; received '{TEST_PAYLOAD}'.")
+
+
+def t_accuracy(ctx):
+    judged = [v for _, v in ctx.samples if v != "unevaluable"]
+    unevaluable = len(ctx.samples) - len(judged)
+    if not ctx.samples:
+        return skipped("Not executed: no labeled detection samples were produced.")
+    if not judged:
+        return err("system", f"None of the {unevaluable} detection requests produced a "
+                             "result that could be evaluated (system errors).")
+    correct = judged.count("correct")
+    rate = correct / len(judged)
+    text = (f"Detection was correct for {correct} of {len(judged)} labeled files "
+            f"({rate:.0%}); AC-04 requires at least 90%.")
+    if unevaluable:
+        text += f" {unevaluable} more could not be evaluated."
+    return ok(text) if rate >= 0.9 else bad(text)
+
+
+def t_unsupported_embed(ctx):
+    resp = ctx.client.call("POST", "/watermark-jobs",
+                           files={"file": ("unsupported.gif", load_fixture("unsupported.gif"),
+                                           "image/gif")},
+                           data={"generator": GENERATOR_NAME})
+    return check_error_body(resp, 415, "POST /watermark-jobs with a GIF")
+
+
+def t_unsupported_detect(ctx):
+    resp = detect(ctx, "unsupported.gif", load_fixture("unsupported.gif"), "image/gif")
+    return check_error_body(resp, 415, "POST /detect with a GIF")
+
+
+def t_missing_file(ctx):
+    resp = ctx.client.call("POST", "/watermark-jobs", data={"generator": GENERATOR_NAME},
+                           files={"not_file": ("note.txt", b"no file field", "text/plain")})
+    return check_error_body(resp, 400, "POST /watermark-jobs without a 'file' field")
+
+
+def t_payload_too_long(ctx):
+    resp = ctx.client.call("POST", "/watermark-jobs",
+                           files={"file": ("sample.png", load_fixture("sample.png"), "image/png")},
+                           data={"generator": GENERATOR_NAME, "payload": "x" * 65})
+    return check_error_body(resp, 400, "POST /watermark-jobs with a 65-character payload")
+
+
+def t_unknown_job(ctx):
+    resp = ctx.client.call("GET", f"/watermark-jobs/{uuid.uuid4()}")
+    return check_error_body(resp, 404, "GET /watermark-jobs/{unknown id}")
+
+
+def t_unknown_result(ctx):
+    resp = ctx.client.call("GET", f"/watermark-jobs/{uuid.uuid4()}/result")
+    return check_error_body(resp, 404, "GET /watermark-jobs/{unknown id}/result")
+
+
+class OversizeUpload:
+    """
+    A multipart/form-data body with a file just over the limit, produced in
+    small pieces so the tester never holds 100+ MB in memory.
+
+    DECISION: the file is 104,857,601 bytes = 100 MiB + 1. That is over the
+    limit whether a team reads "100 MB" as 100,000,000 bytes (our README) or
+    as 100 MiB, so no team fails just because of that ambiguity.
+    """
+    FILE_SIZE = 100 * 1024 * 1024 + 1
+    BOUNDARY = "ece30861oversizeboundary"
+
+    def __init__(self):
+        b = self.BOUNDARY
+        self.head = (f"--{b}\r\nContent-Disposition: form-data; name=\"generator\"\r\n\r\n"
+                     f"{GENERATOR_NAME}\r\n--{b}\r\nContent-Disposition: form-data; "
+                     f"name=\"file\"; filename=\"oversize.png\"\r\n"
+                     f"Content-Type: image/png\r\n\r\n").encode()
+        self.tail = f"\r\n--{b}--\r\n".encode()
+        self.total = len(self.head) + self.FILE_SIZE + len(self.tail)
+        self.sent = 0
+
+    def __len__(self):            # lets requests send a Content-Length header
+        return self.total
+
+    def read(self, size=65536):
+        if self.sent >= self.total:
+            return b""
+        size = min(size if size and size > 0 else 65536, self.total - self.sent)
+        out = bytearray()
+        while len(out) < size:
+            pos = self.sent + len(out)
+            want = size - len(out)
+            if pos < len(self.head):
+                out += self.head[pos:pos + want]
+            elif pos < len(self.head) + self.FILE_SIZE:
+                left = len(self.head) + self.FILE_SIZE - pos
+                out += b"\x00" * min(want, left)
+            else:
+                start = pos - len(self.head) - self.FILE_SIZE
+                out += self.tail[start:start + want]
+        self.sent += len(out)
+        return bytes(out)
+
+
+def t_oversize(ctx):
+    if not config.RUN_OVERSIZE_TEST:
+        return skipped("Not executed: the oversize upload test is disabled on this tester "
+                       "(TESTER_RUN_OVERSIZE_TEST=0).")
+    body = OversizeUpload()
+    resp = ctx.client.call(
+        "POST", "/watermark-jobs", data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={body.BOUNDARY}"},
+        timeout=max(config.REQUEST_TIMEOUT, 120))   # big upload: allow longer
+    return check_error_body(resp, 413, f"POST /watermark-jobs with a {body.FILE_SIZE:,}-byte file")
+
+
+# ---------------------------------------------------------------------------
+# The ordered plan: (test_id, function, components, criteria)
+# ---------------------------------------------------------------------------
+
+def build_plan():
+    plan = [("T-01", t_health, ["C-01"], [])]
+    fmts = list(FORMATS)
+    embed_ids = {}
+    for i, fmt in enumerate(fmts):
+        tid = f"T-{2 + i:02d}"
+        embed_ids[fmt] = tid
+        spec = FORMATS[fmt]
+        plan.append((tid, make_embed_test(fmt),
+                     [spec["component"], "C-05"], [spec["criterion"]]))
+    for i, fmt in enumerate(fmts):
+        plan.append((f"T-{7 + i:02d}", make_detect_marked_test(fmt, embed_ids[fmt]),
+                     ["C-06"], ["AC-04"]))
+    for i, fmt in enumerate(fmts):
+        plan.append((f"T-{12 + i:02d}", make_detect_control_test(fmt), ["C-06"], ["AC-04"]))
+    plan += [
+        ("T-17", t_payload_roundtrip, ["C-02", "C-05", "C-06"], ["AC-04"]),
+        ("T-18", t_accuracy, ["C-06"], ["AC-04"]),
+        ("T-19", t_unsupported_embed, ["C-07"], []),
+        ("T-20", t_unsupported_detect, ["C-06", "C-07"], []),
+        ("T-21", t_missing_file, ["C-07"], []),
+        ("T-22", t_payload_too_long, ["C-07"], []),
+        ("T-23", t_unknown_job, ["C-05"], []),
+        ("T-24", t_unknown_result, ["C-05"], []),
+        ("T-25", t_oversize, ["C-07"], []),
+    ]
+    return plan
+
+
+PLAN = build_plan()
+PLANNED_IDS = [tid for tid, *_ in PLAN]
+
+
+# ---------------------------------------------------------------------------
+# Coverage
+# ---------------------------------------------------------------------------
+
+def exercised(result):
+    """
+    DECISION: a test "exercised" its components/criteria if the target actually
+    answered it: outcome pass or fail, or an error whose source is the system.
+    Skipped tests, and errors from timeouts or tester bugs, did not exercise anything.
+    Coverage says what the tests reached, NOT whether the system was correct.
+    """
+    return result["outcome"] in ("pass", "fail") or \
+        (result["outcome"] == "error" and result.get("source") == "system")
+
+
+def compute_coverage(results, code_coverage):
+    by_id = {r["test_id"]: r for r in results}
+    comps, crits = set(), set()
+    for tid, _fn, test_comps, test_crits in PLAN:
+        if tid in by_id and exercised(by_id[tid]):
+            comps.update(test_comps)
+            crits.update(test_crits)
+    return {
+        "code": code_coverage,
+        "component": {
+            "covered": len(comps), "total": len(COMPONENTS),
+            "basis": ("Components exercised by tests the target answered, out of the 7 parts "
+                      "named in the pod's Phase 2 architecture and behavioral models: "
+                      + "; ".join(f"{k} {v}" for k, v in COMPONENTS.items()))},
+        "system": {
+            "covered": len(crits), "total": len(CRITERIA),
+            "basis": ("Acceptance criteria exercised by tests the target answered, out of "
+                      "the pod's Phase 2 criteria: "
+                      + "; ".join(f"{k} {v}" for k, v in CRITERIA.items()))},
+    }
+
+
+def valid_count_pair(entry):
+    if not isinstance(entry, dict) or not isinstance(entry.get("basis"), str) \
+            or not entry["basis"].strip():
+        return False
+    c, t = entry.get("covered"), entry.get("total")
+    if c is None and t is None:
+        return True
+    return (isinstance(c, int) and isinstance(t, int) and not isinstance(c, bool)
+            and not isinstance(t, bool) and 0 <= c <= t)
+
+
+def fetch_code_coverage(target_url, session_id):
+    """Read the system's /test/report. Never raises; falls back to nulls + reason."""
+    def unavailable(reason):
+        return {"covered": None, "total": None,
+                "basis": f"Source lines; not available: {reason}"}
+
+    headers = {"X-API-Key": config.TARGET_API_KEY} if config.TARGET_API_KEY else {}
+    # DECISION: retry a 409 ("still preparing") up to 3 times, 2 s apart.
+    for attempt in range(3):
+        try:
+            resp = requests.get(target_url + "/test/report", params={"session_id": session_id},
+                                headers=headers, timeout=config.REQUEST_TIMEOUT)
+        except requests.RequestException as exc:
+            return unavailable(f"could not reach the system's /test/report ({type(exc).__name__}).")
+        if resp.status_code == 409 and attempt < 2:
+            time.sleep(2)
+            continue
+        break
+    if resp.status_code != 200:
+        return unavailable(f"the system's /test/report returned HTTP {resp.status_code}.")
+    body = json_object(resp) or {}
+    code = (body.get("coverage") or {}).get("code") if isinstance(body.get("coverage"), dict) else None
+    if not valid_count_pair(code):
+        return unavailable("the system's /test/report did not contain a valid coverage.code entry.")
+    return {"covered": code["covered"], "total": code["total"],
+            "basis": "Reported by the target system: " + code["basis"].strip()}
+
+
+# ---------------------------------------------------------------------------
+# Running the whole suite
+# ---------------------------------------------------------------------------
+
+def make_report(session_id, target_url, results, coverage):
+    return {"session_id": session_id, "target_url": target_url,
+            "results": results, "coverage": coverage}
+
+
+def fill_after_abort(results, reason):
+    """
+    Spec rule for aborts: keep recorded outcomes, mark the test the abort
+    interrupted as error/source "tester", and mark tests never started as skip.
+    `results` may already contain the interrupted test.
+    """
+    done = {r["test_id"] for r in results}
+    out = list(results)
+    for tid in PLANNED_IDS:
+        if tid not in done:
+            out.append({"test_id": tid, "outcome": "skip",
+                        "message": f"Not executed because the tester aborted: {reason}"})
+    order = {tid: i for i, tid in enumerate(PLANNED_IDS)}
+    return sorted(out, key=lambda r: order[r["test_id"]])
+
+
+def run_suite(session_id, target_url, on_progress=None, log=print):
+    """
+    Execute every planned test once, in order.
+    Returns (report, aborted, abort_reason).
+    on_progress(report) is called after each test so partial results are saved.
+    """
+    deadline = time.monotonic() + config.RUN_BUDGET
+    client = TargetClient(target_url, session_id, deadline)
+    ctx = RunContext(client)
+    results = []
+    abort_reason = None
+    unavailable = {"covered": None, "total": None,
+                   "basis": "Source lines; not yet collected (the suite has not finished)."}
+
+    for tid, fn, _comps, _crits in PLAN:
+        if client.seconds_left() <= 1:
+            abort_reason = f"the run time budget of {config.RUN_BUDGET:.0f} s was used up."
+            break
+        try:
+            result = fn(ctx)
+        except RunBudgetExceeded:
+            abort_reason = f"the run time budget of {config.RUN_BUDGET:.0f} s was used up."
+            results.append({"test_id": tid, **err(
+                "tester", "Interrupted because the tester aborted: " + abort_reason)})
+            break
+        except requests.Timeout:
+            result = err("communication", "A request timed out after "
+                         f"{config.REQUEST_TIMEOUT:.0f} s. No response was available to evaluate.")
+        except requests.ConnectionError as exc:
+            result = err("communication", f"Could not connect to the target system "
+                                          f"({type(exc).__name__}). No response to evaluate.")
+        except requests.RequestException as exc:
+            result = err("communication", f"The HTTP request failed: {short(exc)}")
+        except Exception as exc:  # a bug in THIS tester for this one test
+            log(traceback.format_exc())
+            result = err("tester", f"Tester problem while running this test: "
+                                   f"{type(exc).__name__}: {short(exc)}")
+        results.append({"test_id": tid, **result})
+        if on_progress:
+            on_progress(make_report(session_id, target_url, list(results),
+                                    compute_coverage(results, unavailable)))
+
+    if abort_reason:
+        results = fill_after_abort(results, abort_reason)
+
+    code = fetch_code_coverage(target_url, session_id)
+    report = make_report(session_id, target_url, results, compute_coverage(results, code))
+    return report, abort_reason is not None, abort_reason

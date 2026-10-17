@@ -1,0 +1,66 @@
+"""
+Tests for the /test/setup and /test/report endpoints added to img_upload_web,
+plus one full run of OUR tester against OUR real system.
+"""
+
+import uuid
+
+import pytest
+
+from img_upload_web import job_store
+from tester.report_check import problems_in
+from tester import suite
+
+
+@pytest.fixture
+def system_app(tmp_path, monkeypatch):
+    monkeypatch.setattr(job_store, "DB_PATH", tmp_path / "jobs.db")
+    from img_upload_web import main
+    job_store.init_db()
+    return main.app
+
+
+def test_setup_and_report_follow_the_spec(system_app):
+    c = system_app.test_client()
+    sid = str(uuid.uuid4())
+    r = c.post("/test/setup", json={"session_id": sid, "setup": {}})
+    assert r.status_code == 201 and r.get_json() == {"session_id": sid}
+    # Same ID again -> 409 conflict.
+    assert c.post("/test/setup", json={"session_id": sid, "setup": {}}).status_code == 409
+
+    rep = c.get(f"/test/report?session_id={sid}")
+    assert rep.status_code == 200
+    code = rep.get_json()["coverage"]["code"]
+    assert code["covered"] is None and code["total"] is None and code["basis"]
+
+
+@pytest.mark.parametrize("body", [None, {}, {"session_id": ""}, {"session_id": 5},
+                                  {"session_id": "x", "setup": []}])
+def test_setup_rejects_bad_bodies(system_app, body):
+    c = system_app.test_client()
+    r = c.post("/test/setup", json=body) if body is not None else c.post("/test/setup")
+    assert r.status_code == 400
+    assert r.get_json()["source"] == "system" and r.get_json()["message"]
+
+
+def test_report_errors(system_app):
+    c = system_app.test_client()
+    assert c.get("/test/report").status_code == 400
+    assert c.get("/test/report?session_id=unknown").status_code == 404
+
+
+def test_our_tester_against_our_system(system_app, serve, tester):
+    """End-to-end: shows what graders will see today for our own system."""
+    target = serve(system_app)
+    r = tester.post("/test/setup", json={"target_url": target})
+    assert r.status_code == 201
+    run = tester.post("/test/run", json={"session_id": r.get_json()["session_id"]})
+    assert run.status_code == 200
+    report = run.get_json()
+    assert problems_in(report, suite.PLANNED_IDS) == []
+    out = {x["test_id"]: x["outcome"] for x in report["results"]}
+    assert out["T-01"] == out["T-02"] == out["T-03"] == "pass"   # PNG / JPEG work
+    assert out["T-04"] == out["T-06"] == "fail"                  # no audio / video yet
+    assert out["T-07"] == "fail"                                 # no /detect yet
+    assert out["T-25"] == "pass"                                 # 413 for > 100 MB
+    assert report["coverage"]["code"]["covered"] is None

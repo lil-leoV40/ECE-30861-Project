@@ -24,6 +24,18 @@ def init_db():
                     error TEXT
                 )
             """)
+            # === NEW (cross-team testing, Phase 3) ===========================
+            # One row per test session created by POST /test/setup.
+            # Kept in SQLite (not a Python dict) so it survives if Gunicorn
+            # ever runs more than one worker process.
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS test_sessions (
+                    session_id TEXT PRIMARY KEY,
+                    created_at TEXT NOT NULL,
+                    setup_json TEXT NOT NULL
+                )
+            """)
+            # === END NEW =====================================================
 
 
 def insert_job(job, output_name):
@@ -116,3 +128,32 @@ def get_expired_jobs(cutoff):
         """, (cutoff,)).fetchall()
 
     return [dict(row) for row in rows]
+
+
+# === NEW (cross-team testing, Phase 3) =======================================
+# Helpers for the /test/setup and /test/report endpoints in main.py.
+
+def insert_test_session(session_id, created_at, setup_json):
+    """Save a new test session. Returns False if the ID already exists."""
+    try:
+        with closing(connect_db()) as connection:
+            with connection:
+                connection.execute("""
+                    INSERT INTO test_sessions (session_id, created_at, setup_json)
+                    VALUES (?, ?, ?)
+                """, (session_id, created_at, setup_json))
+        return True
+    except sqlite3.IntegrityError:
+        # PRIMARY KEY clash: this session ID was used before.
+        return False
+
+
+def get_test_session(session_id):
+    """Return the saved session as a dict, or None if it does not exist."""
+    with closing(connect_db()) as connection:
+        row = connection.execute(
+            "SELECT * FROM test_sessions WHERE session_id = ?",
+            (session_id,)
+        ).fetchone()
+    return dict(row) if row is not None else None
+# === END NEW =================================================================
