@@ -1,2 +1,5 @@
 /img_upload_web/uploads/
 /img_upload_web/outputs/
+
+/img_upload_web/jobs.db
+/img_upload_web/jobs.db-*

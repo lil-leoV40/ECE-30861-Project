@@ -6,12 +6,20 @@ from flask import (
 from flask_cors import CORS
 from werkzeug.utils import secure_filename
 from uuid import uuid4
-from img_upload_web.watermark import embed_watermark
+
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
-from threading import Lock
+# from threading import Lock
 from PIL import Image, UnidentifiedImageError
 
+from img_upload_web.watermark import embed_watermark
+from img_upload_web.job_store import (
+    init_db,
+    insert_job,
+    update_job_status,
+    delete_job,
+    get_job_record
+)
 
 # Set up folders for original and processed images
 BASE_DIR = Path(__file__).resolve().parent
@@ -25,7 +33,7 @@ OUTPUT_FOLDER.mkdir(exist_ok=True)
 # Define allowed image extensions
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg'}
 
-# Configure the app and limit upload requests to 100 MB
+# Configure the app: 100 MB per file, 101 MB per request
 app = Flask(__name__)
 CORS(app, resources={
     r"/watermark-jobs.*": {
@@ -38,17 +46,28 @@ CORS(app, resources={
 })
 
 app.config['UPLOAD_FOLDER'] = str(UPLOAD_FOLDER)
-app.config['MAX_CONTENT_LENGTH'] = 100 * 1000 * 1000
+MAX_FILE_SIZE = 100 * 1000 * 1000
+app.config['MAX_CONTENT_LENGTH'] = MAX_FILE_SIZE + 1_000_000
+
+# Create the database and table
+init_db()
 
 # Store job information while the server is running
-jobs = {}
-jobs_lock = Lock()
+# jobs = {}
+# jobs_lock = Lock()
 executor = ThreadPoolExecutor(max_workers=1)
 
 # Check the file extension
 def allowed_file(filename):
     return '.' in filename and \
         filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+# Measure the uploaded file without loading it all into memory
+def get_file_size(file):
+    file.stream.seek(0, 2)
+    size = file.stream.tell()
+    file.stream.seek(0)
+    return size
 
 def validate_image(file):
     try:
@@ -71,29 +90,23 @@ def health():
 
 # Process a saved image in the background
 def process_image_job(job_id, input_path, output_path):
-    with jobs_lock:
-        jobs[job_id]["job"]["status"] = "processing"
-
     try:
+        update_job_status(job_id, "processing")
         embed_watermark(input_path, output_path)
+        update_job_status(job_id, "completed")
+
     except Exception:
         app.logger.exception("Watermark processing failed")
         output_path.unlink(missing_ok=True)
 
-        with jobs_lock:
-            jobs[job_id]["job"].update({
-                "status": "failed",
-                "error": "Could not process the image."
-            })
-    else:
-        with jobs_lock:
-            jobs[job_id]["job"].update({
-                "status": "completed",
-                "resultUrl": f"/watermark-jobs/{job_id}/result"
-            })
+        update_job_status(
+            job_id,
+            "failed",
+            "Could not process the image."
+        )
+
     finally:
         input_path.unlink(missing_ok=True)
-
 
 # Save the upload and queue a watermarking job
 def create_image_job(file):
@@ -105,12 +118,6 @@ def create_image_job(file):
     output_name = f"{job_id}_watermark.{extension}"
     output_path = OUTPUT_FOLDER / output_name
 
-    try:
-        file.save(input_path)
-    except Exception:
-        input_path.unlink(missing_ok=True)
-        raise
-
     job = {
         "id": job_id,
         "status": "queued",
@@ -118,20 +125,20 @@ def create_image_job(file):
         "createdAt": datetime.now(timezone.utc).isoformat()
     }
 
-    with jobs_lock:
-        jobs[job_id] = {
-            "job": job.copy(),
-            "output_name": output_name
-        }
+    try:
+        file.save(input_path)
+        insert_job(job, output_name)
+    except Exception:
+        input_path.unlink(missing_ok=True)
+        raise
 
     try:
         executor.submit(
             process_image_job, job_id, input_path, output_path
         )
     except Exception:
-        with jobs_lock:
-            jobs.pop(job_id, None)
         input_path.unlink(missing_ok=True)
+        delete_job(job_id)
         raise
 
     return job
@@ -146,6 +153,20 @@ def create_watermark_job():
             "code": "bad_request",
             "message": "Select a file."
         }), 400
+
+    file_size = get_file_size(file)
+
+    if file_size == 0:
+        return jsonify({
+            "code": "bad_request",
+            "message": "The uploaded file is empty."
+        }), 400
+
+    if file_size > MAX_FILE_SIZE:
+        return jsonify({
+            "code": "payload_too_large",
+            "message": "The file exceeds the 100 MB limit."
+        }), 413
 
     if not allowed_file(file.filename):
         return jsonify({
@@ -174,36 +195,33 @@ def create_watermark_job():
         "Location": f"/watermark-jobs/{job['id']}"
     }
 
-
 # Return the current job status
 @app.route('/watermark-jobs/<job_id>', methods=['GET'])
 def get_watermark_job(job_id):
-    with jobs_lock:
-        record = jobs.get(job_id)
-        job = record["job"].copy() if record else None
+    record = get_job_record(job_id)
 
-    if job is None:
+    if record is None:
         return jsonify({
             "code": "not_found",
             "message": "Job not found."
         }), 404
 
-    return jsonify(job), 200
+    return jsonify(record["job"]), 200
+
 
 # Download the result of a completed job
 @app.route('/watermark-jobs/<job_id>/result', methods=['GET'])
 def get_watermark_job_result(job_id):
-    with jobs_lock:
-        record = jobs.get(job_id)
+    record = get_job_record(job_id)
 
-        if record is None:
-            return jsonify({
-                "code": "not_found",
-                "message": "Job not found."
-            }), 404
+    if record is None:
+        return jsonify({
+            "code": "not_found",
+            "message": "Job not found."
+        }), 404
 
-        status = record["job"]["status"]
-        output_name = record["output_name"]
+    status = record["job"]["status"]
+    output_name = record["output_name"]
 
     if status != "completed":
         return jsonify({
@@ -229,5 +247,5 @@ def get_watermark_job_result(job_id):
 def payload_too_large(error):
     return jsonify({
         "code": "payload_too_large",
-        "message": "The upload request exceeds the 100 MB limit."
+        "message": "The upload request is too large."
     }), 413

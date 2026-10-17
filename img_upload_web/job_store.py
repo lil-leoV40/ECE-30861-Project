@@ -1,0 +1,91 @@
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+
+DB_PATH = Path(__file__).resolve().parent / "jobs.db"
+
+
+def connect_db():
+    connection = sqlite3.connect(DB_PATH, timeout=10)
+    connection.row_factory = sqlite3.Row
+    return connection
+
+
+def init_db():
+    with closing(connect_db()) as connection:
+        with connection:
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS jobs (
+                    id TEXT PRIMARY KEY,
+                    status TEXT NOT NULL,
+                    media_kind TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    output_name TEXT NOT NULL,
+                    error TEXT
+                )
+            """)
+
+
+def insert_job(job, output_name):
+    with closing(connect_db()) as connection:
+        with connection:
+            connection.execute("""
+                INSERT INTO jobs (
+                    id, status, media_kind, created_at, output_name
+                )
+                VALUES (?, ?, ?, ?, ?)
+            """, (
+                job["id"],
+                job["status"],
+                job["mediaKind"],
+                job["createdAt"],
+                output_name
+            ))
+
+
+def update_job_status(job_id, status, error=None):
+    with closing(connect_db()) as connection:
+        with connection:
+            connection.execute("""
+                UPDATE jobs
+                SET status = ?, error = ?
+                WHERE id = ?
+            """, (status, error, job_id))
+
+
+def delete_job(job_id):
+    with closing(connect_db()) as connection:
+        with connection:
+            connection.execute(
+                "DELETE FROM jobs WHERE id = ?",
+                (job_id,)
+            )
+
+
+def get_job_record(job_id):
+    with closing(connect_db()) as connection:
+        row = connection.execute(
+            "SELECT * FROM jobs WHERE id = ?",
+            (job_id,)
+        ).fetchone()
+
+    if row is None:
+        return None
+
+    job = {
+        "id": row["id"],
+        "status": row["status"],
+        "mediaKind": row["media_kind"],
+        "createdAt": row["created_at"]
+    }
+
+    if row["status"] == "completed":
+        job["resultUrl"] = f"/watermark-jobs/{job_id}/result"
+
+    if row["error"] is not None:
+        job["error"] = row["error"]
+
+    return {
+        "job": job,
+        "output_name": row["output_name"]
+    }
