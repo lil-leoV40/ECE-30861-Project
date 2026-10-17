@@ -1,0 +1,35 @@
+Backend Update Notes
+
+Setup
+- Install dependencies:
+  python -m pip install -r requirements.txt
+
+Run from the project root
+- Backend:
+  python -m img_upload_web.main
+- Frontend:
+  python -m http.server 5500 --bind 127.0.0.1 --directory frontend
+- Open http://127.0.0.1:5500
+- Restart the backend manually after code changes.
+
+Current Features
+- PNG and JPEG uploads, up to 100,000,000 bytes per file.
+- Background watermark processing, job status lookup, and downloads.
+- Output uses the same image format as the upload.
+- Job information is stored in SQLite.
+- Interrupted jobs are marked as failed when the server restarts.
+- Database errors return JSON responses.
+
+Data Retention
+- Original uploads are deleted after processing.
+- Completed and failed jobs expire 90 days after creation.
+- Expired records and related files are deleted at startup
+  and every 24 hours while the server is running.
+- Queued and processing jobs are excluded from expiration cleanup.
+- Expired job URLs return 404.
+
+Limitations
+- The current watermark is visible WATERMARK text.
+- Invisible watermarking, detection, custom payloads,
+  audio, and video are not implemented.
+- These updates apply locally; the hosted site requires redeployment.
