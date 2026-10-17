@@ -4,11 +4,11 @@ Public URL: https://watermarking-photos.yawvjzrj1m7q6.us-east-2.cs.amazonlightsa
 
 Region: us-east-2. AWS CLI profile: aws-project.
 Lightsail service: watermarking-photos. Size: Micro (1 GB), one node.
-Active deployment: 2. Image: :watermarking-photos.web.1.
+Active deployment: 3. Image: :watermarking-photos.tester.2. Previous image :watermarking-photos.web.1 retained for rollback.
 
 ## What is hosted
 
-Your original frontend design and visible WATERMARK photo algorithm, connected through a Flask API. PNG/JPEG upload, processing, preview and PNG download are available. Audio, video, detection and invisible watermarking are not available in this release. The original OneDrive files are unchanged.
+Your original frontend design and visible WATERMARK photo algorithm, connected through a Flask API. PNG/JPEG upload, processing, preview and same-format image download are available. Audio, video, detection and invisible watermarking are not available in this release. The original OneDrive files are unchanged.
 
 Browser → managed HTTPS endpoint → Gunicorn → Flask → Pillow. Both frontend and backend are hosted together; your Mac can be turned off without taking the hosted site down. Local changes do not automatically update the live version.
 
@@ -35,3 +35,13 @@ Build a new image from this folder, upload it with Lightsail's native push-conta
 ## Taking the demo offline
 
 Ask Codex to delete Lightsail service watermarking-photos in us-east-2 when it is no longer needed. Deleting the service removes the public deployment and stops the ongoing service charge. Disabling a service is not the same as deleting it for billing purposes. This deployment was left online as requested.
+
+## October 17 tester update
+
+The system now also lives at /system and the tester at /tester. The root frontend remains available. Gunicorn uses one worker, eight threads and a 600-second timeout to allow same-server tester calls. The hosted 16 MB request / 15.5 MB file / 20 megapixel limits are retained. The updated backend preserves PNG/JPEG output formats.
+
+Validated locally: 31 tester self-tests and three integration tests. Validated remotely: setup 201, run 200, valid report (9 pass, 13 fail, 3 skip), report retrieval matches saved report, repeated run rejected with 409. T-25 passed with 413. Audio/video/detection are intentionally not implemented, so those acceptance checks still fail. Code line coverage is explicitly unavailable. Component/system coverage counts exercised features, not passing features.
+
+The public tester initially targets only this host over HTTPS using /system or the legacy root. Add approved pod hostnames to TESTER_ALLOWED_HOSTS to test another team. Tester run concurrency is capped at one, keeping threads available for system requests.
+
+Temporary update build project, service role, source package and log bucket were removed. Hosting remains one Micro node; no paid-plan upgrade was performed. See ENDPOINT_REGISTRY.md for registration fields and the remaining Phase 2 report link.

@@ -1,4 +1,6 @@
+import os
 from pathlib import Path
+from werkzeug.exceptions import TooManyRequests
 from flask import (
     Flask, request,
     send_from_directory, jsonify
@@ -31,7 +33,8 @@ import json  # === NEW (cross-team testing): store setup data as text ===
 
 
 # Set up folders for original and processed images
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(os.environ.get("DATA_DIR", "/tmp/watermarking-project"))
+BASE_DIR.mkdir(parents=True, exist_ok=True)
 UPLOAD_FOLDER = BASE_DIR / "uploads"
 OUTPUT_FOLDER = BASE_DIR / "outputs"
 
@@ -42,7 +45,7 @@ OUTPUT_FOLDER.mkdir(exist_ok=True)
 # Define allowed image extensions
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg'}
 
-# Configure the app: 100 MB per file, 101 MB per request
+# Hosted configuration: 15.5 MB per file, 16 MB per request
 app = Flask(__name__)
 CORS(app, resources={
     r"/watermark-jobs.*": {
@@ -55,12 +58,12 @@ CORS(app, resources={
 })
 
 app.config['UPLOAD_FOLDER'] = str(UPLOAD_FOLDER)
-MAX_FILE_SIZE = 100 * 1000 * 1000
-app.config['MAX_CONTENT_LENGTH'] = MAX_FILE_SIZE + 1_000_000
+MAX_FILE_SIZE = 15_500_000
+app.config['MAX_CONTENT_LENGTH'] = 16_000_000
 
-# Keep finished job records and results for 90 days
-JOB_RETENTION_DAYS = 90
-CLEANUP_INTERVAL_SECONDS = 24 * 60 * 60
+# Keep finished job records and results for one hour
+JOB_RETENTION_DAYS = 1 / 24
+CLEANUP_INTERVAL_SECONDS = 60
 cleanup_stop = Event()
 
 # Create the database and table
@@ -85,6 +88,8 @@ def validate_image(file):
     try:
         with Image.open(file.stream) as image:
             actual_format = image.format
+            if image.width * image.height > 20_000_000:
+                raise ValueError("Maximum image size is 20 megapixels.")
             image.verify()
     finally:
         file.stream.seek(0)
@@ -331,7 +336,7 @@ def create_watermark_job():
     if file_size > MAX_FILE_SIZE:
         return jsonify({
             "code": "payload_too_large",
-            "message": "The file exceeds the 100 MB limit."
+            "message": "The file exceeds the hosted 15.5 MB file limit."
         }), 413
 
     if not allowed_file(file.filename):
@@ -342,7 +347,7 @@ def create_watermark_job():
 
     try:
         validate_image(file)
-    except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombError):
         return jsonify({
             "code": "bad_request",
             "message": "Upload a valid PNG or JPEG image matching its extension."
@@ -353,6 +358,9 @@ def create_watermark_job():
 
     except sqlite3.Error:
         return database_error_response()
+
+    except TooManyRequests:
+        return jsonify(code="service_busy", message="Upload service is busy. Try again later."), 429
 
     except Exception:
         app.logger.exception("Could not create watermarking job")
@@ -475,7 +483,7 @@ def cleanup_expired_jobs():
     return deleted_count
 
 
-# Clean up at startup and once every 24 hours
+# Clean up at startup and once every minute
 def run_cleanup_loop():
     while not cleanup_stop.is_set():
         try:
@@ -514,3 +522,36 @@ if __name__ == "__main__":
     finally:
         cleanup_stop.set()
         cleanup_thread.join(timeout=5)
+# Hosted frontend remains at the root of the public site.
+FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
+@app.get("/")
+def frontend_index():
+    return send_from_directory(FRONTEND, "index.html")
+@app.get("/<name>")
+def frontend_asset(name):
+    if name not in {"app.js", "api.js", "config.js", "styles.css"}:
+        return jsonify(code="not_found", message="Not found."), 404
+    return send_from_directory(FRONTEND, name)
+@app.after_request
+def hosted_headers(response):
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+# Gunicorn imports this module; __main__ initialization would never run there.
+if __name__ != "__main__":
+    fail_interrupted_jobs()
+    Thread(target=run_cleanup_loop, daemon=True).start()
+
+# Bound the hosted upload queue and temporary storage.
+from threading import Lock
+from img_upload_web.job_store import hosted_capacity_reached
+hosted_upload_lock = Lock()
+original_create_image_job = create_image_job
+
+def create_image_job(file):
+    with hosted_upload_lock:
+        cleanup_expired_jobs()
+        if hosted_capacity_reached():
+            raise TooManyRequests('Upload service is busy. Try again later.')
+        return original_create_image_job(file)

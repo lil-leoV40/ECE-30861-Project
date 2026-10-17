@@ -1,8 +1,10 @@
+import os
 import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-DB_PATH = Path(__file__).resolve().parent / "jobs.db"
+DB_PATH = Path(os.environ.get("DATA_DIR", "/tmp/watermarking-project")) / "jobs.db"
+DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 
 def connect_db():
@@ -157,3 +159,10 @@ def get_test_session(session_id):
         ).fetchone()
     return dict(row) if row is not None else None
 # === END NEW =================================================================
+
+# Capacity limits retained from the hosted prototype.
+def hosted_capacity_reached():
+    with closing(connect_db()) as connection:
+        total = connection.execute('SELECT COUNT(*) FROM jobs').fetchone()[0]
+        active = connection.execute("SELECT COUNT(*) FROM jobs WHERE status IN ('queued','processing')").fetchone()[0]
+    return total >= 100 or active >= 5

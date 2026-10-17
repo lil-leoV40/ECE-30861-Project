@@ -11,7 +11,7 @@ const errorBox = $('#error');
 const results = $('#results');
 const download = $('#download-link');
 const detection = $('#detection-results');
-const extensions = new Set(['png', 'jpg', 'jpeg', 'wav', 'mp3', 'mp4']);
+const extensions = new Set(['png', 'jpg', 'jpeg']);
 let downloadUrl = null;
 
 function clearResults() {
@@ -20,6 +20,7 @@ function clearResults() {
   errorBox.hidden = true;
   errorBox.textContent = '';
   results.hidden = true;
+  $('#result-preview').hidden = true;
   detection.replaceChildren();
   download.hidden = true;
   download.removeAttribute('href');
@@ -35,10 +36,10 @@ function showError(message) {
 function validateFile(file) {
   if (!file) throw new Error('Select a file first.');
   if (!extensions.has(file.name.split('.').pop().toLowerCase())) {
-    throw new Error('Unsupported file type. Choose PNG, JPEG, WAV, MP3, or MP4.');
+    throw new Error('This release supports PNG or JPEG photos only.');
   }
   if (!file.size) throw new Error('The selected file is empty.');
-  if (file.size > 100_000_000) throw new Error('The selected file exceeds the 100 MB limit.');
+  if (file.size > 15_500_000) throw new Error('The selected photo exceeds the 15.5 MB file limit (16 MB including upload overhead).');
 }
 
 function updateSubmit() {
@@ -134,6 +135,8 @@ form.addEventListener('submit', async event => {
       downloadUrl = URL.createObjectURL(await api.download(job.id));
       download.href = downloadUrl;
       download.download = `watermarked-${file.name}`;
+      $('#result-preview').src = downloadUrl;
+      $('#result-preview').hidden = false;
       download.hidden = false;
       results.hidden = false;
       status.textContent = 'Your processed file is ready to download.';

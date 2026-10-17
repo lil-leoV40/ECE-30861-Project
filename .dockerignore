@@ -1,0 +1,15 @@
+**/__pycache__
+**/*.pyc
+**/*.db
+**/uploads
+**/outputs
+.git
+application.py
+tester/selftest
+**/*.db-*
+report_*.json
+img_upload_web/*.png
+img_upload_web/*.jpg
+img_upload_web/*.jpeg
+.myEnv
+.venv

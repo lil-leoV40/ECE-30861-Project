@@ -243,3 +243,21 @@ def crashed(_e):
 if __name__ == "__main__":
     # threaded=True matters: while /test/run is busy, /test/report must still answer.
     app.run(host="127.0.0.1", port=8001, threaded=True)
+
+# Leave spare threads for system calls while a public test run is active.
+from threading import Lock
+from flask import g
+hosted_run_lock = Lock()
+
+@app.before_request
+def limit_hosted_runs():
+    if request.path == '/test/run' and request.method == 'POST':
+        if not hosted_run_lock.acquire(blocking=False):
+            return error(429, 'Another test run is in progress. Try again later.')
+        g.hosted_run_lock_held = True
+
+@app.teardown_request
+def release_hosted_run_lock(_error):
+    if getattr(g, 'hosted_run_lock_held', False):
+        g.hosted_run_lock_held = False
+        hosted_run_lock.release()
