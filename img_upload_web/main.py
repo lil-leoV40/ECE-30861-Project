@@ -1,8 +1,6 @@
-import os
 from pathlib import Path
 from flask import (
-    Flask, flash, request,
-    redirect, url_for, render_template,
+    Flask, request,
     send_from_directory, jsonify
 )
 from flask_cors import CORS
@@ -10,6 +8,10 @@ from werkzeug.utils import secure_filename
 from uuid import uuid4
 from img_upload_web.watermark import embed_watermark
 from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
+
+
 
 # Set up folders for original and processed images
 BASE_DIR = Path(__file__).resolve().parent
@@ -40,6 +42,8 @@ app.config['MAX_CONTENT_LENGTH'] = 100 * 1000 * 1000
 
 # Store job information while the server is running
 jobs = {}
+jobs_lock = Lock()
+executor = ThreadPoolExecutor(max_workers=1)
 
 # Check the file extension
 def allowed_file(filename):
@@ -51,47 +55,74 @@ def allowed_file(filename):
 def health():
     return jsonify({"status": "ok"}), 200
 
-def process_image(file, job_id):
+# Process a saved image in the background
+def process_image_job(job_id, input_path, output_path):
+    with jobs_lock:
+        jobs[job_id]["job"]["status"] = "processing"
+
+    try:
+        embed_watermark(input_path, output_path)
+    except Exception:
+        app.logger.exception("Watermark processing failed")
+        output_path.unlink(missing_ok=True)
+
+        with jobs_lock:
+            jobs[job_id]["job"].update({
+                "status": "failed",
+                "error": "Could not process the image."
+            })
+    else:
+        with jobs_lock:
+            jobs[job_id]["job"].update({
+                "status": "completed",
+                "resultUrl": f"/watermark-jobs/{job_id}/result"
+            })
+    finally:
+        input_path.unlink(missing_ok=True)
+
+
+# Save the upload and queue a watermarking job
+def create_image_job(file):
+    job_id = str(uuid4())
     filename = secure_filename(file.filename)
+    extension = file.filename.rsplit('.', 1)[1].lower()
+
     input_path = UPLOAD_FOLDER / f"{job_id}_{filename}"
-    
-    output_format = file.filename.rsplit('.', 1)[1].lower()
-    output_name = f"{job_id}_watermark.{output_format}"
+    output_name = f"{job_id}_watermark.{extension}"
     output_path = OUTPUT_FOLDER / output_name
 
     try:
         file.save(input_path)
-        embed_watermark(input_path, output_path)
     except Exception:
-        output_path.unlink(missing_ok=True)
-        raise
-    finally:
         input_path.unlink(missing_ok=True)
-
-    return output_name
-
-def create_image_job(file):
-    job_id = str(uuid4())
-    created_at = datetime.now(timezone.utc).isoformat()
-
-    output_name = process_image(file, job_id)
+        raise
 
     job = {
         "id": job_id,
-        "status": "completed",
+        "status": "queued",
         "mediaKind": "image",
-        "createdAt": created_at,
-        "resultUrl": f"/watermark-jobs/{job_id}/result"
+        "createdAt": datetime.now(timezone.utc).isoformat()
     }
 
-    jobs[job_id] = {
-        "job": job,
-        "output_name": output_name
-    }
+    with jobs_lock:
+        jobs[job_id] = {
+            "job": job.copy(),
+            "output_name": output_name
+        }
+
+    try:
+        executor.submit(
+            process_image_job, job_id, input_path, output_path
+        )
+    except Exception:
+        with jobs_lock:
+            jobs.pop(job_id, None)
+        input_path.unlink(missing_ok=True)
+        raise
 
     return job
 
-# Upload an image and return the completed job
+# Upload an image and queue a watermarking job
 @app.route('/watermark-jobs', methods=['POST'])
 def create_watermark_job():
     file = request.files.get('file')
@@ -117,36 +148,47 @@ def create_watermark_job():
             "message": "Could not process the image."
         }), 500
     
-    return jsonify(job), 201, {
+    return jsonify(job), 202, {
         "Location": f"/watermark-jobs/{job['id']}"
     }
 
 
-# Return the status of a watermarking job
+# Return the current job status
 @app.route('/watermark-jobs/<job_id>', methods=['GET'])
 def get_watermark_job(job_id):
-    record = jobs.get(job_id)
+    with jobs_lock:
+        record = jobs.get(job_id)
+        job = record["job"].copy() if record else None
 
-    if record is None:
+    if job is None:
         return jsonify({
             "code": "not_found",
             "message": "Job not found."
         }), 404
 
-    return jsonify(record["job"]), 200
+    return jsonify(job), 200
 
-# Download the watermarked image for a job
+# Download the result of a completed job
 @app.route('/watermark-jobs/<job_id>/result', methods=['GET'])
 def get_watermark_job_result(job_id):
-    record = jobs.get(job_id)
+    with jobs_lock:
+        record = jobs.get(job_id)
 
-    if record is None:
+        if record is None:
+            return jsonify({
+                "code": "not_found",
+                "message": "Job not found."
+            }), 404
+
+        status = record["job"]["status"]
+        output_name = record["output_name"]
+
+    if status != "completed":
         return jsonify({
-            "code": "not_found",
-            "message": "Job not found."
-        }), 404
-
-    output_name = record["output_name"]
+            "code": "result_not_ready",
+            "message": "Job failed." if status == "failed"
+                       else "Job is not finished yet."
+        }), 409
 
     if not (OUTPUT_FOLDER / output_name).is_file():
         return jsonify({
