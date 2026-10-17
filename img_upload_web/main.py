@@ -201,3 +201,11 @@ def get_watermark_job_result(job_id):
         output_name,
         as_attachment=True
     )
+
+# Return a JSON error when the upload request is too large
+@app.errorhandler(413)
+def payload_too_large(error):
+    return jsonify({
+        "code": "payload_too_large",
+        "message": "The upload request exceeds the 100 MB limit."
+    }), 413
