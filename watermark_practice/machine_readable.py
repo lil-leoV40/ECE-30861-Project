@@ -18,6 +18,8 @@ class ImageWatermarkCodec:
         bit_length: int = 104,
         block_size: int = 4,
         strength: float = 36,
+        # defulat values are according to the reference Github
+        # https://github.com/ShieldMnt/invisible-watermark/tree/main/imwatermark
     ):
         self.bit_length = bit_length
         self.block_size = block_size
