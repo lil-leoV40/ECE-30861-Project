@@ -1,25 +1,13 @@
-from PIL import Image, ImageDraw, ImageFont
+import numpy as np
+from machine_readable import *
 
-img = Image.open('testImg.png')
-width, heigh = img.size
+codec = PayloadCodec()
 
-draw = ImageDraw.Draw(img)
+payload = codec.encode(ai_status=3, ai_codes=[3, 5])
 
-text = "WATERMARK"
+seq = np.frombuffer(payload, dtype=np.uint8)
+bits = np.unpackbits(seq)
 
-font = ImageFont.load_default()
-
-left, top, right, bottom = draw.textbbox((0, 0), text, font=font)
-
-width_txt = right-left
-heigh_txt = bottom-top
-
-margin = 10
-x = width - width_txt - margin
-y = heigh - heigh_txt - margin
-
-draw.text((x,y), text, fill='blue', font=font)
-
-img.show()
-
-img.save('testImg_watermarked.png')
+print(len(payload))  
+print(len(bits))     
+print(list(payload[:9]))
