@@ -1,6 +1,8 @@
 import zlib
 from reedsolo import RSCodec, ReedSolomonError
-
+import cv2
+import numpy as np
+import pywt
 
 class PayloadCodec:
     """
@@ -131,12 +133,165 @@ class ImageWatermarkCodec:
         self.strength = strength
 
     def embed(self, image, bits):
-        pass
+        if image is None or image.ndim != 3 or image.shape[2] != 3:
+            raise ValueError("Expected a BGR image with 3 channels")
 
+        if image.dtype != np.uint8:
+            raise ValueError("Expected uint8 image values from 0 to 255")
+
+        bits = np.asarray(bits)
+
+        if bits.ndim != 1 or len(bits) != self.bit_length:
+            raise ValueError(f"Expected {self.bit_length} bits")
+
+        if not np.all((bits == 0) | (bits == 1)):
+            raise ValueError("Bits must contain only 0 and 1")
+
+        if self.block_size <= 0 or self.strength <= 0:
+            raise ValueError("Block size and strength must be positive")
+
+        height, width = image.shape[:2]
+        alignment = 2 * self.block_size
+
+        work_height = (height // alignment) * alignment
+        work_width = (width // alignment) * alignment
+
+        if work_height == 0 or work_width == 0:
+            raise ValueError("Image is too small")
+
+        yuv = cv2.cvtColor(image, cv2.COLOR_BGR2YUV)
+
+        u_channel = yuv[:work_height, :work_width, 1].astype(np.float32)
+
+        ll, (cH, cV, cD) = pywt.dwt2(u_channel, "haar")
+
+        block_count = (
+            (ll.shape[0] // self.block_size)
+            * (ll.shape[1] // self.block_size)
+        )
+
+        if block_count < self.bit_length:
+            raise ValueError("Not enough blocks for the watermark")
+
+        marked_ll = self._embed_frame(ll, bits)
+
+        restored_u = pywt.idwt2((marked_ll, (cH, cV, cD)), "haar")
+
+        yuv[:work_height, :work_width, 1] = np.clip(np.rint(restored_u), 0, 255).astype(np.uint8)
+
+
+        return cv2.cvtColor(yuv, cv2.COLOR_YUV2BGR)
+
+    def _embed_frame(self, frame, bits):
+        marked_frame = frame.copy()
+        rows, cols = marked_frame.shape
+        size = self.block_size
+        num = 0
+
+        for i in range(rows // size):
+            for j in range(cols // size):
+                y = i * size
+                x = j * size
+
+                block = marked_frame[y:y + size, x:x + size]
+
+                bit = int(bits[num % len(bits)])
+
+                marked_block = self._embed_block(block, bit)
+
+                marked_frame[y:y + size, x:x + size] = marked_block
+                num += 1
+
+        return marked_frame
+    
+    def _embed_block(self, block, bit):
+        dct_block = cv2.dct(block.astype(np.float32))
+        u, s, vt = np.linalg.svd(dct_block)
+        scale = self.strength
+        s[0] = (
+            np.floor(s[0] / scale)
+            + 0.25 + (0.5 * bit)
+        ) * scale
+        marked_dct = u @ np.diag(s) @ vt
+
+        return cv2.idct(marked_dct.astype(np.float32))
+    
     def extract(self, image):
-        pass
+        if image is None or image.ndim != 3 or image.shape[2] != 3:
+            raise ValueError("Expected a BGR image with 3 channels")
 
+        if image.dtype != np.uint8:
+            raise ValueError("Expected uint8 image values from 0 to 255")
 
+        if (
+            type(self.block_size) is not int
+            or self.block_size <= 0
+            or self.block_size % 2 != 0
+        ):
+            raise ValueError("Block size must be a positive even integer")
+
+        if not np.isfinite(self.strength) or self.strength <= 0:
+            raise ValueError("Strength must be finite and positive")
+
+        if type(self.bit_length) is not int or self.bit_length <= 0:
+            raise ValueError("Bit length must be a positive integer")
+
+        height, width = image.shape[:2]
+        alignment = 2 * self.block_size
+
+        work_height = (height // alignment) * alignment
+        work_width = (width // alignment) * alignment
+
+        if work_height == 0 or work_width == 0:
+            raise ValueError("Image is too small")
+
+        yuv = cv2.cvtColor(image, cv2.COLOR_BGR2YUV)
+        u_channel = yuv[
+            :work_height, :work_width, 1
+        ].astype(np.float32)
+
+        ll, _ = pywt.dwt2(u_channel, "haar")
+
+        return self._extract_frame(ll)
+
+    def _extract_block(self, block):
+        dct_block = cv2.dct(block.astype(np.float32))
+        s = np.linalg.svd(dct_block, compute_uv=False)
+
+        remainder = s[0] % self.strength
+
+        return int(remainder > self.strength / 2)
+
+    def _extract_frame(self, frame):
+        rows, cols = frame.shape
+        size = self.block_size
+
+        block_count = (rows // size) * (cols // size)
+
+        if block_count < self.bit_length:
+            raise ValueError("Not enough blocks for the watermark")
+        
+        ones = np.zeros(self.bit_length, dtype=np.int32)
+        counts = np.zeros(self.bit_length, dtype=np.int32)
+
+        num = 0
+
+        for i in range(rows // size):
+            for j in range(cols // size):
+                y = i * size
+                x = j * size
+
+                block = frame[y:y + size, x:x + size]
+                bit = self._extract_block(block)
+
+                position = num % self.bit_length
+                ones[position] += bit
+                counts[position] += 1
+
+                num += 1
+
+        return (ones * 2 > counts).astype(np.uint8)
+    
 class WatermarkService:
     def __init__(self):
         self.payload_codec = PayloadCodec()
