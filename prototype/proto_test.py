@@ -1,4 +1,3 @@
-import numpy as np
 from machine_readable import *
 
 codec = PayloadCodec()

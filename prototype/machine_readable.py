@@ -40,8 +40,24 @@ class PayloadCodec:
     def __init__(self):
         self.rs = RSCodec(self.ECC_BYTES)
 
-    def AI_NAMES_strs2codes(self):
-        pass
+    AI_STATUSES = {"generated": 1, "edited": 2, "both": 3}
+
+    def AI_NAMES_strs2codes(self, names: list[str]) -> list[int]:
+        if not 1 <= len(names) <= self.MAX_AI_COUNT:
+            raise ValueError(f"Select 1 to {self.MAX_AI_COUNT} AI tools")
+        if len(set(names)) != len(names):
+            raise ValueError("Select each AI tool only once")
+        try:
+            return [self.AI_CODES[name] for name in names]
+        except KeyError as error:
+            raise ValueError("Unknown AI tool selection") from error
+
+    def encode_survey(self, status: str, names: list[str]) -> bytes:
+        try:
+            status_code = self.AI_STATUSES[status]
+        except KeyError as error:
+            raise ValueError("Select generated, edited, or both") from error
+        return self.encode(status_code, self.AI_NAMES_strs2codes(names))
 
     def encode(self, ai_status: int, ai_codes: list[int]) -> bytes:
         if type(ai_status) is not int or ai_status not in (1, 2, 3):

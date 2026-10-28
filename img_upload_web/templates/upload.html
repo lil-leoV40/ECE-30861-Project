@@ -1,15 +1,32 @@
 <!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <tilte>Upload Image</tilte>
-</head>
+<head><meta charset="UTF-8"><title>Image Watermark Prototype</title></head>
 <body>
-    <h1>Upload Image</h1>
-    <form method="post" enctype="multipart/form-data">
-        <input type="file" name="file" accept=".png, .jpg, .jpeg">
-        <input type="submit" value="Upload">
-    </form>
+<h1>Image Watermark Prototype</h1>
+<p>This prototype prepares an AI-information payload and adds a visible watermark.
+Invisible payload embedding is not implemented yet.</p>
+{% for message in get_flashed_messages() %}
+<p role="alert">{{ message }}</p>
+{% endfor %}
+<form method="post" enctype="multipart/form-data">
+    <p><label for="file">Image (PNG or JPEG, request limit 16 MB)</label>
+    <input id="file" type="file" name="file" accept=".png,.jpg,.jpeg" required></p>
+    <p><label for="ai_status">How was AI used to create or edit this image?</label>
+    <select id="ai_status" name="ai_status" required>
+        <option value="">Select an option</option>
+        <option value="generated">Generated using AI</option>
+        <option value="edited">Edited using AI</option>
+        <option value="both">Both generated and edited using AI</option>
+    </select></p>
+    <p>This prototype accepts AI-generated or AI-edited images only.</p>
+    <fieldset>
+        <legend>Which AI tools or models were used? Select 1 to 4.</legend>
+        {% for name in ai_tools %}
+        <label><input type="checkbox" name="ai_tools" value="{{ name }}">
+        {{ name.replace('_', ' ').title() }}</label><br>
+        {% endfor %}
+    </fieldset>
+    <button type="submit">Prepare payload and watermark</button>
+</form>
 </body>
-
 </html>

@@ -4,7 +4,18 @@
     <title> RESULT </title>
 </head>
 <body>
-    <h1> WATERMARKING DONE </h1>
+    <h1>Visible watermark complete</h1>
+    {% if metadata %}
+    <h2>Survey and prepared payload</h2>
+    <p>AI use: {{ metadata.ai_status }}</p>
+    <p>Tools: {{ metadata.ai_tools | join(', ') }}</p>
+    <p>Status code: {{ metadata.decoded.ai_status }};
+       AI codes: {{ metadata.decoded.ai_codes }}</p>
+    <p>Payload: {{ metadata.payload_bytes }} bytes / {{ metadata.payload_bits }} bits</p>
+    <p>Payload bytes (decimal): <code>{{ metadata.payload_decimal }}</code></p>
+    <p>Payload hex: <code>{{ metadata.payload_hex }}</code></p>
+    <p>CRC and ECC are included. This payload is not embedded in the downloadable image yet.</p>
+    {% endif %}
     <img
         src="{{ url_for('show_result', name=filename) }}"
         alt="watermarked image"
