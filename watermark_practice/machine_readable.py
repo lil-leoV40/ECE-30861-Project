@@ -1,10 +1,13 @@
 import zlib
+from reedsolo import RSCodec, ReedSolomonError
+
 
 class PayloadCodec:
     """
     Payload: 
-       ai_status (1 byte) + ai_count (1 byte) + ai_codes (4 bytes) 
-          + reserved (3 bytes) + CRC32 (4 bytes) = 13 bytes (104 bits)
+       ai_status (1 byte) + ai_count (1 byte) + ai_codes (4 bytes)
+        + CRC32 (4 bytes) + ECC (4bytes) 
+        =  14 bytes (112 bits)
     
     ai_status: 
         - 1: image is "generated" by AI
@@ -14,9 +17,31 @@ class PayloadCodec:
     ai_count: how many AI was used for Image generation or editting
     """
     
-    PAYLOAD_BYTES = 13
     MAX_AI_COUNT  = 4
     CRC_BYTES     = 4
+    ECC_BYTES     = 4
+
+    DATA_BYTES    = 2 + MAX_AI_COUNT
+    PAYLOAD_BYTES = DATA_BYTES + CRC_BYTES + ECC_BYTES
+
+    AI_CODES = {
+        "unknown": 0,
+        "openai": 1,
+        "midjourney": 2,
+        "stable_diffusion": 3,
+        "flux": 4,
+        "firefly": 5,
+        "google": 6,
+        "other": 254,
+    }
+
+    AI_NAMES = {code: name for name, code in AI_CODES.items()}
+
+    def __init__(self):
+        self.rs = RSCodec(self.ECC_BYTES)
+
+    def AI_NAMES_strs2codes(self):
+        pass
 
     def encode(self, ai_status: int, ai_codes: list[int]) -> bytes:
         if type(ai_status) is not int or ai_status not in (1, 2, 3):
@@ -29,28 +54,57 @@ class PayloadCodec:
 
         padded_ai_codes = ai_codes + [0] * (self.MAX_AI_COUNT - len(ai_codes))
 
-
         data = bytes([ai_status, len(ai_codes), *padded_ai_codes])
-
-        padding_size = self.PAYLOAD_BYTES - len(data) -  self.CRC_BYTES
-
-        if padding_size < 0:
-            raise ValueError("Payload size is too small")
-
-        data += bytes(padding_size)
 
         crc = zlib.crc32(data).to_bytes(self.CRC_BYTES, byteorder="big")
 
-        return data + crc
+        return bytes(self.rs.encode(data + crc))
     
     def decode(self, payload: bytes):
-        pass
+        if len(payload) != self.PAYLOAD_BYTES:
+            raise ValueError(f"Payload must be {self.PAYLOAD_BYTES} bytes")
+
+        try:
+            decoded, _, _ = self.rs.decode(payload)
+        except ReedSolomonError as error:
+            raise ValueError("ECC recovery failed") from error
+
+        decoded = bytes(decoded)
+
+        data = decoded[:-self.CRC_BYTES]
+        stored_crc = int.from_bytes(
+            decoded[-self.CRC_BYTES:], byteorder="big"
+        )
+
+        if stored_crc != zlib.crc32(data):
+            raise ValueError("CRC mismatch: payload is corrupted")
+
+        ai_status = data[0]
+        ai_count  = data[1]
+
+        ai_codes  = data[2: 2 + self.MAX_AI_COUNT]
+
+        if ai_status not in (1, 2, 3):
+            raise ValueError("Invalid AI status")
+        if not 1 <= ai_count <= self.MAX_AI_COUNT:
+            raise ValueError("Invalid AI count")
+        if any(ai_codes[ai_count:]):
+            raise ValueError("Unused AI code slots must be zero")
+
+        return {
+            "ai_status": ai_status,
+            "ai_count" : ai_count,
+            "ai_codes" : list(ai_codes[:ai_count])
+        }
+
+
+        
 
 
 class ImageWatermarkCodec:
     def __init__(
         self,
-        bit_length: int = 104,
+        bit_length: int = PayloadCodec.PAYLOAD_BYTES * 8,
         block_size: int = 4,
         strength: float = 36,
         # defulat values are according to the reference Github

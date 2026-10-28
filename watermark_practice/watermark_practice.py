@@ -2,12 +2,21 @@ import numpy as np
 from machine_readable import *
 
 codec = PayloadCodec()
+payload = codec.encode(3, [3, 5])
 
-payload = codec.encode(ai_status=3, ai_codes=[3, 5])
+expected = {
+    "ai_status": 3,
+    "ai_count": 2,
+    "ai_codes": [3, 5],
+}
 
-seq = np.frombuffer(payload, dtype=np.uint8)
-bits = np.unpackbits(seq)
+assert len(payload) == 14
+assert codec.decode(payload) == expected
 
-print(len(payload))  
-print(len(bits))     
-print(list(payload[:9]))
+damaged = bytearray(payload)
+damaged[2] ^= 0xFF
+damaged[8] ^= 0xFF
+
+assert codec.decode(bytes(damaged)) == expected
+
+print("All tests passed")
