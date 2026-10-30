@@ -2,3 +2,6 @@ img_upload_web/uploads/
 img_upload_web/outputs/
 __pycache__/
 *.pyc
+
+# Generated test images; keep timestamped CSV reports trackable.
+/prototype/test_outputs/*/images/

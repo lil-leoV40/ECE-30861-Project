@@ -1,31 +1,12 @@
 <!doctype html>
-<head>
-    <meta charset="UTF-8">
-    <title> RESULT </title>
-</head>
-<body>
-    <h1>Visible watermark complete</h1>
-    {% if metadata %}
-    <h2>Survey and prepared payload</h2>
-    <p>AI use: {{ metadata.ai_status }}</p>
-    <p>Tools: {{ metadata.ai_tools | join(', ') }}</p>
-    <p>Status code: {{ metadata.decoded.ai_status }};
-       AI codes: {{ metadata.decoded.ai_codes }}</p>
-    <p>Payload: {{ metadata.payload_bytes }} bytes / {{ metadata.payload_bits }} bits</p>
-    <p>Payload bytes (decimal): <code>{{ metadata.payload_decimal }}</code></p>
-    <p>Payload hex: <code>{{ metadata.payload_hex }}</code></p>
-    <p>CRC and ECC are included. This payload is not embedded in the downloadable image yet.</p>
-    {% endif %}
-    <img
-        src="{{ url_for('show_result', name=filename) }}"
-        alt="watermarked image"
-        style="max-width: 100%; max-height: 600px;"
-    >
-    <p>
-        <a href="{{ url_for('download_result', name=filename) }}">
-            <button type="button"> download </button>
-        </a>
-    </p>
-
-</body>
-</html>
+<html lang="en"><head><meta charset="UTF-8"><title>Watermark result</title></head><body>
+{% if metadata %}
+<h1>Invisible watermark embedded and verified</h1>
+<p>The saved PNG was re-read and its AI information was successfully recovered.</p>
+{% include 'payload_details.html' %}
+{% else %}<h1>Saved image</h1><p>This earlier result has no verified invisible-watermark record.</p>{% endif %}
+<img src="{{ url_for('show_result', name=filename) }}" alt="Processed image" style="max-width:100%;max-height:600px;">
+<p><a href="{{ url_for('download_result', name=filename) }}">Download PNG</a></p>
+<p><a href="{{ url_for('detect_page') }}">Upload an image to detect its watermark</a></p>
+<p><a href="{{ url_for('upload_file') }}">Embed another image</a></p>
+</body></html>

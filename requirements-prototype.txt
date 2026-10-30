@@ -1,0 +1,13 @@
+# Tested on Python 3.12 (Windows).
+Flask==3.1.2
+numpy==2.5.4
+opencv-python==5.0.0.93
+PyWavelets==1.10.0
+reedsolo==1.7.0
+blinker==1.9.0
+click==8.5.0
+itsdangerous==2.2.0
+Jinja2==3.1.6
+MarkupSafe==3.0.4
+Werkzeug==3.1.9
+colorama==0.4.6

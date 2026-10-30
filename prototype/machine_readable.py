@@ -293,12 +293,69 @@ class ImageWatermarkCodec:
         return (ones * 2 > counts).astype(np.uint8)
     
 class WatermarkService:
+    """Connect the existing codecs to image files; no sidecar is used to detect."""
+
     def __init__(self):
         self.payload_codec = PayloadCodec()
         self.image_codec = ImageWatermarkCodec()
 
-    def generate(self, input_path, output_path):
-        pass
+    @staticmethod
+    def _read_image(input_path):
+        # Byte-based IO also supports Windows paths containing non-ASCII text.
+        from pathlib import Path
+        encoded = np.frombuffer(Path(input_path).read_bytes(), dtype=np.uint8)
+        if not len(encoded):
+            raise ValueError("The uploaded image is empty")
+        image = cv2.imdecode(encoded, cv2.IMREAD_COLOR)
+        if image is None:
+            raise ValueError("Cannot decode this image")
+        if image.shape[0] * image.shape[1] > 20_000_000:
+            raise ValueError("Image exceeds the prototype limit of 20 megapixels")
+        return image
 
-    def detect(self, input_path, output_path):
-        pass
+    def generate(self, input_path, output_path, status, names):
+        from pathlib import Path
+        payload = self.payload_codec.encode_survey(status, names)
+        expected = self.payload_codec.decode(payload)
+        image = self._read_image(input_path)
+        bits = np.unpackbits(np.frombuffer(payload, dtype=np.uint8))
+        marked = self.image_codec.embed(image, bits)
+        output_path = Path(output_path)
+        if output_path.suffix.lower() != ".png":
+            raise ValueError("This prototype generates PNG output")
+        ok, encoded = cv2.imencode(".png", marked)
+        if not ok:
+            raise ValueError("Cannot encode the output image")
+        output_path.write_bytes(encoded.tobytes())
+        result = self.detect(output_path)
+        if not result["detected"] or result["decoded"] != expected:
+            output_path.unlink(missing_ok=True)
+            raise ValueError("Output verification failed; try a different image")
+        return result
+
+    def detect(self, input_path):
+        image = self._read_image(input_path)
+        bits = self.image_codec.extract(image)
+        extracted = np.packbits(bits).tobytes()
+        try:
+            decoded = self.payload_codec.decode(extracted)
+        except ValueError:
+            return {
+                "detected": False,
+                "message": "No valid supported watermark was recovered. This does not establish whether AI was used.",
+            }
+        # Re-encode corrected fields for display, rather than displaying damaged bits.
+        payload = self.payload_codec.encode(decoded["ai_status"], decoded["ai_codes"])
+        statuses = {value: key for key, value in self.payload_codec.AI_STATUSES.items()}
+        return {
+            "detected": True,
+            "message": "A supported watermark passed ECC, CRC and field validation.",
+            "decoded": decoded,
+            "ai_status": statuses[decoded["ai_status"]],
+            "ai_tools": [self.payload_codec.AI_NAMES.get(code, f"unregistered ({code})")
+                         for code in decoded["ai_codes"]],
+            "payload_decimal": list(payload),
+            "payload_hex": payload.hex(),
+            "payload_bytes": len(payload),
+            "payload_bits": len(payload) * 8,
+        }

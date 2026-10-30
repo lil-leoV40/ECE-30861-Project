@@ -1,0 +1,9 @@
+<dl>
+<dt>Declared AI use</dt><dd>{{ metadata.ai_status }}</dd>
+<dt>AI tools</dt><dd>{{ metadata.ai_tools | join(', ') }}</dd>
+<dt>Status code / AI codes</dt><dd>{{ metadata.decoded.ai_status }} / {{ metadata.decoded.ai_codes }}</dd>
+<dt>Payload size</dt><dd>{{ metadata.payload_bytes }} bytes / {{ metadata.payload_bits }} bits</dd>
+<dt>Payload bytes (decimal, after ECC recovery)</dt><dd><code>{{ metadata.payload_decimal }}</code></dd>
+<dt>Payload hex</dt><dd><code>{{ metadata.payload_hex }}</code></dd>
+</dl>
+<p>AI information is declared by the uploader; the watermark does not independently prove which model was used.</p>
