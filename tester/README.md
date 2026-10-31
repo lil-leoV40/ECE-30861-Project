@@ -17,7 +17,7 @@ self-tests, requirements-dev.txt. Other platforms/policy configurations are unve
 This folder is our team's **tester**: a small web service that tests any
 watermarking system in our pod and returns a report. It follows the course
 document *"Cross-team Testing Interface"*, our pod contract
-(`project_mockup.yaml` v0.1.0), and the acceptance criteria AC-01 to AC-04 in our
+(`project.yaml`, delivered survey schema), and the acceptance criteria AC-01 to AC-04 in our
 graded Phase 2 report.
 
 ## The big picture
@@ -54,7 +54,7 @@ Our own system and our tester run in **one** server: the system at `/system`
 | `mock_system.py` | A pretend system that follows the full contract, with "broken" modes |
 | `report_check.py` | Checks that any report (ours or another team's) is well formed |
 | `run_remote.py` | Does what a grader does: setup â†’ run â†’ report, from the command line |
-| `selftest/` | 31 automated tests that test the tester |
+| `selftest/` | 40 automated tests that test the tester |
 | `openapi/` | OpenAPI descriptions of the tester and of our system's test endpoints |
 | `../wsgi.py` | Starts the system and tester together |
 | `../deploy/Dockerfile` | Example container image for AWS Lightsail |
@@ -68,7 +68,7 @@ Run these from the project folder (the one containing `wsgi.py`).
 .\.myEnv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt -r requirements-dev.txt
 
-# 2. Run the tester's own tests (about 25 seconds). Expect "31 passed".
+# 2. Run the tester's own tests (about 25 seconds). Expect "40 passed".
 python -m pytest tester/selftest -v
 
 # 3. Start our system + tester together. Leave this window open.
@@ -97,7 +97,7 @@ to see fails and errors.
 | T-17 | The 14-byte survey-derived payload comes back as the expected hex | AC-04 |
 | T-18 | Detection is right on at least 90% of T-07 â€“ T-16 | AC-04 |
 | T-19 â€“ T-20 | GIF upload â†’ 415 (watermark and detect) | contract |
-| T-21 â€“ T-22 | Missing file â†’ 400; payload over 64 characters â†’ 400 | contract |
+| T-21 â€“ T-22 | Missing file â†’ 400; more than four AI tools â†’ 400 | contract |
 | T-23 â€“ T-24 | Unknown job ID â†’ 404 (status and result) | contract |
 | T-25 | File over 100 MB â†’ 413 | contract |
 
@@ -107,38 +107,27 @@ a `source`: `system` (target answered 5xx or said its job failed),
 `communication` (timeout/no connection), `tester` (our bug or an abort).
 `skip` = not run (for example, T-09 needs the WAV file T-04 could not make).
 
-**What our own system gets today:** 9 pass, 13 fail, 3 skip. That is expected and
-correct: it only supports PNG/JPEG and has no `/detect` yet. As the team builds
-Phase 4â€“5 features, these turn into passes without changing the tester.
+**Deployment 5 results (October 31, 2026):** 15 pass, 7 fail, 3 skip.
+PNG/JPEG marked and unmarked detection and survey payload recovery passed.
+WAV/MP3/MP4 embedding and detection remain unsupported; their dependent marked-file
+checks skip. T-18 reported 4/7 correct (57%), below 90%; this is the mixed-media
+suite result, not an image-only accuracy measurement. See `../hostingInfo.md` for
+source/image identity and evidence. This supersedes the October 17 image-only
+prototype's 9-pass/13-fail/3-skip report.
 
-## Putting it on the AWS server (Lightsail)
+## Putting it on AWS Lightsail
 
-The live site was built from a folder on a teammate's computer that is not in
-this project (see `hostingInfo.md`), so these steps are for whoever owns that build.
+The application and tester now build together from the root Dockerfile in this
+repository. Follow `../scripts/RELEASING.md` for macOS/Windows setup, AWS login,
+validation and explicit release steps; no separate teammate build folder is needed.
+The script preserves live settings and validates the local container before upload.
+Deployment 5 uses 100,000,000 bytes per file and a 101,000,000-byte multipart request
+cap; the independent image limit is 20 megapixels.
 
-1. Copy into that build folder: `tester/` (without `selftest/` if you like),
-   `wsgi.py`, the updated `img_upload_web/main.py` and `img_upload_web/job_store.py`
-   (merge carefully: the hosted copy has different limits), and add `requests` to
-   its `requirements.txt`.
-2. Change the container's start command to
-   `gunicorn --workers 1 --threads 8 --timeout 600 --bind 0.0.0.0:8000 wsgi:application`
-   (see `deploy/Dockerfile` for why each flag matters). If the hosted frontend
-   is served by Flask, make sure it still works at `/`.
-3. Build, push with Lightsail's `push-container-image`, and create a new deployment
-   (same process as described in `hostingInfo.md`).
-4. Check from your own computer:
-   `python -m tester.run_remote --tester https://<host>/tester --target https://<host>/system`
-5. Fill in the endpoint registry:
-
-| Field | Value |
-|---|---|
-| System base URL | `https://<host>/system` |
-| Tester base URL | `https://<host>/tester` |
-| Intra-pod specification URL | link to the pod's shared spec (`project_mockup.yaml` + Phase 2 Sections 1â€“6) |
-| Access / run notes | No authentication. Max times: tester setup 30 s, tester run 300 s, system setup 5 s. The tester sends header `X-Test-Session-Id` on project calls; if a target needs `X-API-Key`, set `TARGET_API_KEY` on the tester. |
-
-Note: the hosted site currently limits uploads to 16,000,000 bytes, so T-25 will
-still pass there (413 is returned either way).
+Registry-ready base URLs and run notes are in `../deploy/ENDPOINT_REGISTRY.md`.
+Updating that file does not edit the class registry. The tester accepts a system
+base URL without a `/test` suffix, provided its host is approved. Require HTTP 201
+from system setup; reject concurrent/repeated tester runs with HTTP 409.
 
 ## Settings (environment variables)
 

@@ -212,9 +212,8 @@ python -m pytest tester/selftest -q
 python -m unittest -v test_hosted_integration.py
 ```
 
-`plan` prints instructions only: no AWS calls or changes. At the tooling version
-initially prepared, expect 11 workflow tests, 37 tester self-tests, and 3 application
-tests to pass. Counts can change as the project evolves; investigate failures.
+`plan` prints instructions only: no AWS calls or changes. At the deployment 5 source version, expect 11 workflow tests, 40 tester self-tests,
+and 4 application integration tests to pass. Counts can change as the project evolves; investigate failures.
 The workflow tests use simulated AWS responses and a temporary local HTTP server.
 They do not build a container or deploy. Image checks send the demo API's required
 `ai_status=both` and `ai_tools=stable_diffusion,firefly` survey fields. These manual checks are not GitHub CI.
@@ -387,13 +386,17 @@ capacity. Deleting the service is a separate decision, never a troubleshooting s
 
 ## Verification status and platform limits
 
-The workflow tests and app tests were exercised on macOS, and focused validation
-was exercised against the public service. At the time this guide was expanded,
-no new application release was needed and the complete Docker-build/upload/deploy
-path had not been exercised with this script. Windows instructions are provided
-for PowerShell but have not been verified on a Windows machine. The script uses
-Python subprocess argument lists and platform-neutral paths; complete a supervised
-release before treating the entire workflow as proven on either platform.
+The complete build → local-container validation → upload → deployment → public
+validation path succeeded on macOS on October 31, 2026. It produced deployment 5,
+image `:watermarking-photos.release.3`, from commit
+`f34248c86fa66d23934713f7b0fca9914f3a2320`. All seven public smoke checks passed;
+the informational full suite recorded 15 passed, 7 failed and 3 skipped.
+See `../hostingInfo.md` for exact outcomes and the saved release-report location.
+
+Windows PowerShell instructions are provided but have not been exercised on a
+Windows machine. A passing macOS release does not establish Windows verification.
+The wider suite's image detection and payload-recovery fixtures passed, but smoke
+checks alone do not prove watermark correctness or robustness on arbitrary images.
 
 ## Official references
 
