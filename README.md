@@ -28,9 +28,9 @@ This branch brings the hosting adaptations used by live deployment 3 into the te
 
 Run `python wsgi.py` to serve the frontend at http://127.0.0.1:8080/, the system at /system and the tester at /tester. The frontend uses the current host as its backend. Docker uses one non-root Gunicorn worker with eight threads and a 600-second timeout. Both Dockerfiles now describe the same application.
 
-The hosted request limit remains 16,000,000 bytes (file limit 15,500,000 bytes, 20 megapixels). Queue capacity is five outstanding jobs; at most 100 job records are retained. Finished jobs expire after one hour, with cleanup every minute. Original uploads are deleted after processing. All storage is temporary; container replacement can clear it.
+The file limit is 100,000,000 bytes for embedding and detection, with a 101,000,000-byte request cap to allow multipart overhead. Images remain limited to 20 megapixels. These limits apply to this source version; AWS changes only after deployment. Queue capacity is five outstanding jobs; at most 100 job records are retained. Finished jobs expire after one hour, with cleanup every minute. Original uploads are deleted after processing. All storage is temporary; container replacement can clear it.
 
-`DATA_DIR` selects the system's SQLite and media directory (default /tmp/watermarking-project). `TESTER_DB_PATH` selects the tester session database; Docker sets /tmp/tester_state.db. The live deployment sets `TESTER_ALLOWED_HOSTS` to its own hostname; add approved pod hostnames there before cross-team testing. Only one tester run may execute at a time; another gets HTTP 429.
+`DATA_DIR` selects the system's SQLite and media directory (default /tmp/watermarking-project). `TESTER_DB_PATH` selects the tester session database; Docker sets /tmp/tester_state.db. The live deployment sets `TESTER_ALLOWED_HOSTS` to its own hostname; add approved pod hostnames there before cross-team testing. Only one tester run may execute at a time; another gets HTTP 409.
 
 Local verification: `python -m pytest tester/selftest -q` and `python -m unittest -v test_hosted_integration.py`. The tester self-tests use local mocks; the hosted integration tests check photo processing and rejection paths. They do not require AWS credentials or deploy resources.
 

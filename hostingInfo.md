@@ -26,7 +26,7 @@ The public HTTPS health endpoint returned ok. A generated 1200×900 PNG was uplo
 
 ## Data limits
 
-PNG/JPEG only; request maximum 16,000,000 bytes, frontend file limit 15,500,000 bytes, image maximum 20 megapixels. Original uploads are deleted after processing. Results expire after one hour; cleanup runs on subsequent requests. Restart/redeployment may discard files. Anyone with a job link can access it until expiry. Do not upload sensitive photos. Keep one node unless file/job state is moved to shared storage.
+Current source configuration: PNG/JPEG only; file maximum 100,000,000 bytes, request maximum 101,000,000 bytes including multipart overhead, image maximum 20 megapixels. AWS retains its previous limits until this source is deployed. Original uploads are deleted after processing. Results expire after one hour; cleanup runs on subsequent requests. Restart/redeployment may discard files. Anyone with a job link can access it until expiry. Do not upload sensitive photos. Keep one node unless file/job state is moved to shared storage.
 
 ## Updating
 
@@ -38,7 +38,7 @@ Ask Codex to delete Lightsail service watermarking-photos in us-east-2 when it i
 
 ## October 17 tester update
 
-The system now also lives at /system and the tester at /tester. The root frontend remains available. Gunicorn uses one worker, eight threads and a 600-second timeout to allow same-server tester calls. The hosted 16 MB request / 15.5 MB file / 20 megapixel limits are retained. The updated backend preserves PNG/JPEG output formats.
+The system now also lives at /system and the tester at /tester. The root frontend remains available. Gunicorn uses one worker, eight threads and a 600-second timeout to allow same-server tester calls. At that deployment, the hosted limits were 16 MB per request / 15.5 MB per file / 20 megapixels. The current source raises the file limit to 100 MB and the request cap to 101 MB for multipart overhead; the pixel limit remains 20 megapixels. The updated backend preserves PNG/JPEG output formats.
 
 Validated locally: 31 tester self-tests and three integration tests. Validated remotely: setup 201, run 200, valid report (9 pass, 13 fail, 3 skip), report retrieval matches saved report, repeated run rejected with 409. T-25 passed with 413. Audio/video/detection are intentionally not implemented, so those acceptance checks still fail. Code line coverage is explicitly unavailable. Component/system coverage counts exercised features, not passing features.
 

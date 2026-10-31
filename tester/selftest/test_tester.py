@@ -213,3 +213,63 @@ def test_oversize_body_has_exact_length():
     while chunk := body.read(8 * 1024 * 1024):
         total += len(chunk)
     assert total == len(body) and body.FILE_SIZE > suite.MAX_UPLOAD_BYTES
+
+
+@pytest.mark.parametrize("setup_status", [200, 202])
+def test_setup_requires_exact_201(tester, serve, setup_status):
+    from flask import Flask, jsonify, request
+    target = Flask("nonconforming-setup")
+    received_ids = []
+
+    @target.post("/test/setup")
+    def setup():
+        sid = request.get_json()["session_id"]
+        received_ids.append(sid)
+        return jsonify(session_id=sid), setup_status
+
+    response = tester.post("/test/setup", json={"target_url": serve(target)})
+    assert response.status_code == 500
+    assert response.get_json()["source"] == "system"
+    assert str(setup_status) in response.get_json()["message"]
+    assert received_ids and store.get_session(received_ids[0]) is None
+
+
+def test_concurrent_run_conflict_does_not_consume_ready_session(tester, monkeypatch):
+    import importlib
+    import threading
+    module = importlib.import_module("tester.app")
+    entered = threading.Event()
+    finish = threading.Event()
+    responses = []
+    store.create_session("first", "http://target.example")
+    store.create_session("second", "http://target.example")
+
+    def blocked_suite(session_id, target_url, **kwargs):
+        entered.set()
+        if not finish.wait(5):
+            raise RuntimeError("test did not release simulated run")
+        return {"session_id": session_id, "target_url": target_url,
+                "results": [], "coverage": {}}, False, None
+
+    monkeypatch.setattr(module, "run_suite", blocked_suite)
+
+    def first_run():
+        with module.app.test_client() as client:
+            responses.append(client.post("/test/run", json={"session_id": "first"}).status_code)
+
+    worker = threading.Thread(target=first_run)
+    worker.start()
+    try:
+        assert entered.wait(5)
+        response = tester.post("/test/run", json={"session_id": "second"})
+        assert response.status_code == 409
+        assert response.get_json()["source"] == "tester"
+        assert response.get_json()["message"]
+        assert store.get_session("second")["state"] == "ready"
+    finally:
+        finish.set()
+        worker.join(6)
+    assert not worker.is_alive() and responses == [200]
+    # The busy response neither consumes the second session nor leaks the lock.
+    assert tester.post("/test/run", json={"session_id": "second"}).status_code == 200
+    assert tester.post("/test/run", json={"session_id": "second"}).status_code == 409

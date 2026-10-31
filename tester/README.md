@@ -180,9 +180,11 @@ Our own choices:
   A real **abort** (run budget used up, or a crash outside a test) returns 500,
   keeps finished results, marks the interrupted test `error`/`tester`, and the
   rest `skip`.
-- **Setup:** we accept 200 or 201 from a system as "ready" if it returns the same
-  session ID, so a small slip in another team's system doesn't block testing. If a
-  failed setup's body has no valid `source`, we report `system`.
+- **Setup:** only HTTP 201 with the same session ID makes a session ready.
+  Other success statuses are rejected as nonconforming, with no runnable tester
+  session created. If a failed setup has no valid `source`, we report `system`.
+- **Concurrent runs:** an overlapping run returns HTTP 409 without consuming its
+  ready session. It may be submitted after the active run finishes.
 - **Storage:** SQLite instead of a Python dictionary, so it still works if the server
   ever runs several worker processes. A crashed run is turned into an aborted
   report the next time someone looks it up.

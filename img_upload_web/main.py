@@ -48,7 +48,7 @@ OUTPUT_FOLDER.mkdir(exist_ok=True)
 # Define allowed image extensions
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg'}
 
-# Hosted configuration: 15.5 MB per file, 16 MB per request
+# 100 MB per file; reserve 1 MB of request overhead for multipart fields.
 app = Flask(__name__)
 CORS(app, resources={
     # NEW
@@ -63,8 +63,8 @@ CORS(app, resources={
 })
 
 app.config['UPLOAD_FOLDER'] = str(UPLOAD_FOLDER)
-MAX_FILE_SIZE = 15_500_000
-app.config['MAX_CONTENT_LENGTH'] = 16_000_000
+MAX_FILE_SIZE = 100_000_000
+app.config['MAX_CONTENT_LENGTH'] = 101_000_000
 
 # Keep finished job records and results for one hour
 JOB_RETENTION_DAYS = 1 / 24
@@ -350,7 +350,7 @@ def create_watermark_job():
     if file_size > MAX_FILE_SIZE:
         return jsonify({
             "code": "payload_too_large",
-            "message": "The file exceeds the hosted 15.5 MB file limit."
+            "message": "The file exceeds the 100 MB file limit."
         }), 413
 
     if not allowed_file(file.filename):

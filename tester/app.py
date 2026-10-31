@@ -100,15 +100,14 @@ def test_setup():
         log.info("setup FAILED target=%s status=%s", target_url, resp.status_code)
         return error(resp.status_code, message, source)
 
-    # DECISION: the spec says 201, but we also accept 200 as "ready" so that a
-    # small status-code slip in another team's system does not block testing.
+    # A setup succeeds only with the contract-required 201 and matching session ID.
     try:
         returned = resp.json().get("session_id")
     except (ValueError, AttributeError):
         returned = None
-    if resp.status_code not in (200, 201) or returned != session_id:
-        return error(500, f"System setup answered HTTP {resp.status_code} without returning "
-                          "the same session_id, so the session is not ready.", "system")
+    if resp.status_code != 201 or returned != session_id:
+        return error(500, f"System setup answered HTTP {resp.status_code}; expected HTTP 201 "
+                          "with the same session_id, so the session is not ready.", "system")
 
     try:
         store.create_session(session_id, target_url)
@@ -253,7 +252,7 @@ hosted_run_lock = Lock()
 def limit_hosted_runs():
     if request.path == '/test/run' and request.method == 'POST':
         if not hosted_run_lock.acquire(blocking=False):
-            return error(429, 'Another test run is in progress. Try again later.')
+            return error(409, 'Another test run is in progress. Try again later.')
         g.hosted_run_lock_held = True
 
 @app.teardown_request
