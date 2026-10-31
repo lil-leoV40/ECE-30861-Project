@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 import io
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -48,7 +49,26 @@ def aws(profile, *args):
                                '--output', 'json', '--no-cli-pager', *args]))
 
 
-def push_image(profile, service_name, tag):
+def parse_upload_output(output, service_name):
+    """Plugin output is version-dependent: JSON or a text registration receipt."""
+    prefix = ':' + service_name + '.release.'
+    pattern = re.escape(prefix) + r'[1-9][0-9]*'
+    try:
+        result = json.loads(output)
+    except json.JSONDecodeError:
+        result = None
+    if isinstance(result, dict):
+        image = (result.get('containerImage') or {}).get('image')
+        if isinstance(image, str) and re.fullmatch(pattern, image):
+            return result
+    images = set(re.findall(r'(?<![\w.:-])' + pattern + r'(?![\w.])', output))
+    if len(images) != 1:
+        raise RuntimeError('Upload may have completed, but no unique registered image was identified. '
+                           'Inspect upload-output.log and service state before retrying.')
+    return {'containerImage': {'image': images.pop()}}
+
+
+def push_image(profile, service_name, tag, output_path=None):
     # Older helper SDKs may not understand aws-login profiles or inherit --profile.
     # Let the CLI resolve its login, and pass short-lived credentials only to this
     # subprocess. Never print or persist credential output or change os.environ.
@@ -67,13 +87,20 @@ def push_image(profile, service_name, tag):
     environment.pop('AWS_DEFAULT_PROFILE', None)
     environment.update({'AWS_REGION': 'us-east-2', 'AWS_DEFAULT_REGION': 'us-east-2',
                         'AWS_EC2_METADATA_DISABLED': 'true'})
+    if not environment.get('DOCKER_HOST'):
+        endpoint = command(['docker', 'context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'])
+        if not endpoint:
+            raise RuntimeError('Docker context did not provide an endpoint.')
+        environment['DOCKER_HOST'] = endpoint
     # Do not forward a profile: it makes the helper re-resolve that profile
     # instead of using the temporary credentials supplied above.
     result = command(['aws', '--region', 'us-east-2',
                       '--output', 'json', '--no-cli-pager', 'lightsail',
                       'push-container-image', '--service-name', service_name,
                       '--image', tag, '--label', 'release'], env=environment)
-    return json.loads(result)
+    if output_path is not None:
+        output_path.write_text(result)
+    return parse_upload_output(result, service_name)
 
 
 def service(profile, name):
@@ -304,7 +331,7 @@ def main():
             if fresh.get('currentDeployment', {}).get('version') != report['previous_version'] or fresh.get('nextDeployment'):
                 raise RuntimeError('Live deployment changed during the build; inspect and retry.')
             print('Uploading image and updating the existing service...', flush=True)
-            pushed = push_image(args.profile, args.service, tag)
+            pushed = push_image(args.profile, args.service, tag, directory / 'upload-output.log')
             image = pushed['containerImage']['image']
             payload = deployment_payload(fresh, image)
             created = aws(args.profile, 'lightsail', 'create-container-service-deployment',

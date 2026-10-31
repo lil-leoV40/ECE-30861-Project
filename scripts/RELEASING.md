@@ -213,7 +213,7 @@ python -m unittest -v test_hosted_integration.py
 ```
 
 `plan` prints instructions only: no AWS calls or changes. At the tooling version
-initially prepared, expect 8 workflow tests, 37 tester self-tests, and 3 application
+initially prepared, expect 11 workflow tests, 37 tester self-tests, and 3 application
 tests to pass. Counts can change as the project evolves; investigate failures.
 The workflow tests use simulated AWS responses and a temporary local HTTP server.
 They do not build a container or deploy. Image checks send the demo API's required
@@ -435,3 +435,16 @@ and AWS_DEFAULT_PROFILE from the child environment. The selected profile is stil
 used for credential export and all normal AWS operations. Forwarding that profile
 to the helper can override its environment credential lookup. This does not change
 your shell settings or files in ~/.aws.
+
+## Docker Desktop and upload receipts
+
+If DOCKER_HOST is unset, the script reads Docker's current context endpoint and
+passes it to the upload helper. This supports Docker Desktop sockets without
+permanently changing your shell configuration. Existing DOCKER_HOST settings win.
+
+lightsailctl can return plain text even when AWS CLI output is set to JSON. The
+script accepts either format and requires one concrete registered image for this
+service's release label. It saves successful helper output in upload-output.log
+before parsing. It never substitutes an ambiguous 'latest' image. If parsing fails,
+upload may have succeeded even though no deployment was submitted. Inspect state
+and logs before deciding how to proceed.

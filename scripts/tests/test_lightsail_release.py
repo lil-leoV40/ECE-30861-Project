@@ -74,7 +74,7 @@ class ReleaseTests(unittest.TestCase):
                        'SessionToken': 'test-session'}
         response = {'containerImage': {'image': ':example.release.1'}}
         original_environment = dict(os.environ)
-        with patch.object(release, 'command', side_effect=[json.dumps(credentials), json.dumps(response)]) as run:
+        with patch.dict(release.os.environ, {'DOCKER_HOST': 'unix:///test/docker.sock'}), patch.object(release, 'command', side_effect=[json.dumps(credentials), json.dumps(response)]) as run:
             self.assertEqual(release.push_image('test-profile', 'example', 'local-image'), response)
         exported, uploaded = run.call_args_list
         self.assertIn('export-credentials', exported.args[0])
@@ -92,6 +92,32 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'complete temporary credentials'):
                 release.push_image('test-profile', 'example', 'local-image')
         self.assertEqual(run.call_count, 1)
+
+    def test_plain_text_upload_receipt_is_accepted(self):
+        output = ('layer: Pushed\nImage "local-image" registered.\n'
+                  'Refer to this image as ":example.release.7" in deployments.\n')
+        result = release.parse_upload_output(output, 'example')
+        self.assertEqual(result['containerImage']['image'], ':example.release.7')
+
+    def test_missing_or_ambiguous_upload_receipt_stops_release(self):
+        for output in ('', 'layers pushed', ':other.release.7',
+                       ':example.release.7 :example.release.8'):
+            with self.subTest(output=output), self.assertRaises(RuntimeError):
+                release.parse_upload_output(output, 'example')
+
+    def test_upload_discovers_docker_context_and_saves_text_receipt(self):
+        import json
+        credentials = {'AccessKeyId': 'test-access', 'SecretAccessKey': 'test-secret',
+                       'SessionToken': 'test-session'}
+        receipt = 'Refer to this image as ":example.release.7" in deployments.'
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'upload-output.log'
+            with patch.dict(release.os.environ, {}, clear=True), patch.object(release, 'command', side_effect=[json.dumps(credentials), 'unix:///test/context.sock', receipt]) as run:
+                result = release.push_image('test-profile', 'example', 'local-image', path)
+            self.assertEqual(result['containerImage']['image'], ':example.release.7')
+            self.assertEqual(run.call_args.kwargs['env']['DOCKER_HOST'], 'unix:///test/context.sock')
+            self.assertEqual(path.read_text(), receipt)
+            self.assertNotIn('test-secret', path.read_text())
 
     def test_real_local_application_upload_and_rejections(self):
         import os
