@@ -67,6 +67,29 @@ class ReleaseTests(unittest.TestCase):
                 release.save_container_logs('example', Path(tmp), report)
             self.assertIn('logs timed out', report['local_container_log_error'])
 
+    def test_upload_passes_temporary_credentials_only_to_child(self):
+        import json
+        import os
+        credentials = {'AccessKeyId': 'test-access', 'SecretAccessKey': 'test-secret',
+                       'SessionToken': 'test-session'}
+        response = {'containerImage': {'image': ':example.release.1'}}
+        original_environment = dict(os.environ)
+        with patch.object(release, 'command', side_effect=[json.dumps(credentials), json.dumps(response)]) as run:
+            self.assertEqual(release.push_image('test-profile', 'example', 'local-image'), response)
+        exported, uploaded = run.call_args_list
+        self.assertIn('export-credentials', exported.args[0])
+        self.assertEqual(uploaded.kwargs['env']['AWS_SESSION_TOKEN'], 'test-session')
+        self.assertEqual(uploaded.kwargs['env']['AWS_PROFILE'], 'test-profile')
+        self.assertEqual(uploaded.kwargs['env']['AWS_REGION'], 'us-east-2')
+        self.assertNotIn('test-secret', str(uploaded.args[0]))
+        self.assertEqual(dict(os.environ), original_environment)
+
+    def test_upload_stops_if_credentials_are_incomplete(self):
+        with patch.object(release, 'command', return_value='{"AccessKeyId":"test-access"}') as run:
+            with self.assertRaisesRegex(RuntimeError, 'complete temporary credentials'):
+                release.push_image('test-profile', 'example', 'local-image')
+        self.assertEqual(run.call_count, 1)
+
     def test_real_local_application_upload_and_rejections(self):
         import os
         # This test runs in its own process; isolate SQLite and media from developer data.

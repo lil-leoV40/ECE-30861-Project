@@ -213,7 +213,7 @@ python -m unittest -v test_hosted_integration.py
 ```
 
 `plan` prints instructions only: no AWS calls or changes. At the tooling version
-initially prepared, expect 6 workflow tests, 37 tester self-tests, and 3 application
+initially prepared, expect 8 workflow tests, 37 tester self-tests, and 3 application
 tests to pass. Counts can change as the project evolves; investigate failures.
 The workflow tests use simulated AWS responses and a temporary local HTTP server.
 They do not build a container or deploy. Image checks send the demo API's required
@@ -417,3 +417,15 @@ Deployment saves `local-container.log` (last 200 lines of stdout and stderr) bef
 removing its local test container. A startup failure stops before image upload or
 AWS deployment. Read this log rather than repeatedly attempting a release. A local
 health check has a startup window and fails explicitly if readiness is not reached.
+
+## Upload helper and browser-login credentials
+
+Some lightsailctl versions do not understand browser-login profiles or inherit the
+CLI's --profile selection. The release script captures `aws configure
+export-credentials --format process` privately, then provides the resulting
+short-lived credentials in the upload subprocess environment only. It never prints
+or saves the credentials, modifies shell credentials, or creates long-term keys.
+Credential export happens immediately before upload. Do not run the export command
+by itself and paste its output: it contains secrets. If the CLI login expires,
+renew it before retrying. An upload-helper authentication failure stops before
+creating a deployment. Review service state before retrying any uncertain failure.

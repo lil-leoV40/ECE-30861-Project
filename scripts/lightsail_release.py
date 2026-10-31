@@ -5,6 +5,7 @@ import copy
 from datetime import datetime, timezone
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -19,9 +20,9 @@ from PIL import Image, ImageChops
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def command(args, *, cwd=ROOT, timeout=900):
+def command(args, *, cwd=ROOT, timeout=900, env=None):
     # Argument lists avoid shell interpretation of paths and user input.
-    result = subprocess.run(args, cwd=cwd, text=True, capture_output=True, timeout=timeout)
+    result = subprocess.run(args, cwd=cwd, text=True, capture_output=True, timeout=timeout, env=env)
     if result.returncode:
         raise RuntimeError(f'{args[0]} {args[1]} failed: {result.stderr[-1500:]}')
     return result.stdout.strip()
@@ -45,6 +46,30 @@ def save_container_logs(container, directory, report):
 def aws(profile, *args):
     return json.loads(command(['aws', '--profile', profile, '--region', 'us-east-2',
                                '--output', 'json', '--no-cli-pager', *args]))
+
+
+def push_image(profile, service_name, tag):
+    # Older helper SDKs may not understand aws-login profiles or inherit --profile.
+    # Let the CLI resolve its login, and pass short-lived credentials only to this
+    # subprocess. Never print or persist credential output or change os.environ.
+    credentials = json.loads(command([
+        'aws', '--profile', profile, '--region', 'us-east-2', '--no-cli-pager',
+        'configure', 'export-credentials', '--format', 'process']))
+    variables = {'AWS_ACCESS_KEY_ID': 'AccessKeyId',
+                 'AWS_SECRET_ACCESS_KEY': 'SecretAccessKey',
+                 'AWS_SESSION_TOKEN': 'SessionToken'}
+    if any(not isinstance(credentials.get(field), str) or not credentials[field]
+           for field in variables.values()):
+        raise RuntimeError('CLI did not export complete temporary credentials; verify your aws-project login.')
+    environment = os.environ.copy()
+    environment.update({key: credentials[field] for key, field in variables.items()})
+    environment.update({'AWS_REGION': 'us-east-2', 'AWS_DEFAULT_REGION': 'us-east-2',
+                        'AWS_PROFILE': profile, 'AWS_EC2_METADATA_DISABLED': 'true'})
+    result = command(['aws', '--profile', profile, '--region', 'us-east-2',
+                      '--output', 'json', '--no-cli-pager', 'lightsail',
+                      'push-container-image', '--service-name', service_name,
+                      '--image', tag, '--label', 'release'], env=environment)
+    return json.loads(result)
 
 
 def service(profile, name):
@@ -275,8 +300,7 @@ def main():
             if fresh.get('currentDeployment', {}).get('version') != report['previous_version'] or fresh.get('nextDeployment'):
                 raise RuntimeError('Live deployment changed during the build; inspect and retry.')
             print('Uploading image and updating the existing service...', flush=True)
-            pushed = aws(args.profile, 'lightsail', 'push-container-image', '--service-name', args.service,
-                         '--image', tag, '--label', 'release')
+            pushed = push_image(args.profile, args.service, tag)
             image = pushed['containerImage']['image']
             payload = deployment_payload(fresh, image)
             created = aws(args.profile, 'lightsail', 'create-container-service-deployment',
