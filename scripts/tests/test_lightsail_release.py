@@ -55,6 +55,18 @@ class ReleaseTests(unittest.TestCase):
         self.assertFalse(report['checks'][0]['passed'])
         self.assertFalse(report.get('validation_passed', False))
 
+    def test_container_logs_keep_stderr_and_allow_cleanup_on_log_failure(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            report = {}
+            with patch.object(release.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, 'Permission denied: /app/wsgi.py')) as run:
+                release.save_container_logs('example', Path(tmp), report)
+            self.assertEqual(run.call_args.kwargs['stderr'], subprocess.STDOUT)
+            self.assertIn('Permission denied', Path(report['local_container_log']).read_text())
+            with patch.object(release.subprocess, 'run', side_effect=TimeoutError('logs timed out')):
+                release.save_container_logs('example', Path(tmp), report)
+            self.assertIn('logs timed out', report['local_container_log_error'])
+
     def test_real_local_application_upload_and_rejections(self):
         import os
         # This test runs in its own process; isolate SQLite and media from developer data.

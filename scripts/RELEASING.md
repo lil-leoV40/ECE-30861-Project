@@ -213,7 +213,7 @@ python -m unittest -v test_hosted_integration.py
 ```
 
 `plan` prints instructions only: no AWS calls or changes. At the tooling version
-initially prepared, expect 5 workflow tests, 37 tester self-tests, and 3 application
+initially prepared, expect 6 workflow tests, 37 tester self-tests, and 3 application
 tests to pass. Counts can change as the project evolves; investigate failures.
 The workflow tests use simulated AWS responses and a temporary local HTTP server.
 They do not build a container or deploy. Image checks send the demo API's required
@@ -405,3 +405,15 @@ release before treating the entire workflow as proven on either platform.
 - [Push container image](https://docs.aws.amazon.com/cli/latest/reference/lightsail/push-container-image.html)
 - [Create deployment](https://docs.aws.amazon.com/cli/latest/reference/lightsail/create-container-service-deployment.html)
 - [Inspect services](https://docs.aws.amazon.com/cli/latest/reference/lightsail/get-container-services.html)
+
+## Container startup troubleshooting
+
+A host file may have owner-only permissions, especially in a synced folder. Git's
+`core.fileMode=false` does not change filesystem permissions. Both Dockerfiles
+normalize application directories to 755 and files to 644 before switching to the
+non-root appuser. Avoid running the application as root to bypass read failures.
+
+Deployment saves `local-container.log` (last 200 lines of stdout and stderr) before
+removing its local test container. A startup failure stops before image upload or
+AWS deployment. Read this log rather than repeatedly attempting a release. A local
+health check has a startup window and fails explicitly if readiness is not reached.

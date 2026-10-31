@@ -27,6 +27,21 @@ def command(args, *, cwd=ROOT, timeout=900):
     return result.stdout.strip()
 
 
+def save_container_logs(container, directory, report):
+    """Docker emits application stderr separately; retain both output streams."""
+    path = directory / 'local-container.log'
+    try:
+        result = subprocess.run(['docker', 'logs', '--tail', '200', container],
+                                text=True, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, timeout=20)
+        path.write_text(result.stdout or '')
+        report['local_container_log'] = str(path)
+        print(f'Local container logs saved to {path}')
+    except Exception as exc:
+        # Diagnostics must not replace the original failure or prevent cleanup.
+        report['local_container_log_error'] = str(exc)
+
+
 def aws(profile, *args):
     return json.loads(command(['aws', '--profile', profile, '--region', 'us-east-2',
                                '--output', 'json', '--no-cli-pager', *args]))
@@ -239,6 +254,9 @@ def main():
                 port = command(['docker', 'port', container, '8000/tcp']).split(':')[-1]
                 local = 'http://127.0.0.1:' + port
                 for attempt in range(30):
+                    state = command(['docker', 'inspect', '--format', '{{.State.Status}}', container], timeout=20)
+                    if state in ('exited', 'dead'):
+                        raise RuntimeError('Local container exited before startup. See local-container.log in the report directory.')
                     try:
                         r = requests.get(local + '/system/health', timeout=2)
                         if r.status_code == 200:
@@ -246,8 +264,11 @@ def main():
                     except requests.RequestException:
                         pass
                     time.sleep(1)
+                else:
+                    raise TimeoutError('Local health check did not become ready. See local-container.log in the report directory.')
                 validate(local, report.setdefault('local_validation', {}))
             finally:
+                save_container_logs(container, directory, report)
                 command(['docker', 'rm', '-f', container])
             # Recheck immediately before mutation, so we do not overwrite another release.
             fresh = service(args.profile, args.service)

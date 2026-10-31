@@ -8,6 +8,9 @@ COPY img_upload_web ./img_upload_web
 COPY tester ./tester
 
 COPY frontend ./frontend
+# Host checkout permissions may be owner-only (for example in OneDrive).
+# Normalize copied code without granting write access or running as root.
+RUN find /app -type d -exec chmod 755 {} + && find /app -type f -exec chmod 644 {} +
 USER appuser
 EXPOSE 8000
 CMD ["gunicorn", "--workers", "1", "--threads", "8", "--timeout", "600", "--no-control-socket", "--bind", "0.0.0.0:8000", "--access-logfile", "-", "--error-logfile", "-", "wsgi:application"]
