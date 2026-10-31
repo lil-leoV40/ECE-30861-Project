@@ -29,6 +29,8 @@ from img_upload_web.job_store import (
 import sqlite3
 import json  # === NEW (cross-team testing): store setup data as text ===
 
+from img_upload_web.machine_readable import PayloadCodec #NEW
+
 
 # Set up folders for original and processed images
 BASE_DIR = Path(__file__).resolve().parent
@@ -308,6 +310,29 @@ def create_watermark_job():
 
     payload = request.form.get("payload")
 
+    ai_status = request.form.get("ai_status")
+    ai_tools = request.form.getlist("ai_tools")
+
+    survey_codes = None
+
+    if ai_status is not None or ai_tools:
+        codec = PayloadCodec()
+
+        if ai_status not in codec.AI_STATUSES:
+            return jsonify({
+                "code": "bad_request",
+                "message": "Select generated, edited, or both."
+            }), 400
+
+        try:
+            survey_codes = codec.AI_NAMES_strs2codes(ai_tools)
+        except ValueError as error:
+            return jsonify({
+                "code": "bad_request",
+                "message": str(error)
+            }), 400
+
+        
     if payload is not None and len(payload) > 64:
         return jsonify({
             "code": "bad_request",

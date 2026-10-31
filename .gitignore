@@ -14,3 +14,5 @@ check_venv.ps1
 # NEW (tester): tester session database and reports saved by run_remote
 /tester/tester_state.db
 report_*.json
+
+.venv/

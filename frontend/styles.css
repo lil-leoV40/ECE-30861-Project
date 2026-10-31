@@ -38,3 +38,14 @@ form[aria-busy="true"] button:disabled { cursor: wait; }
 dt { margin-top: 0.75rem; font-weight: 600; }
 dd { margin: 0.25rem 0 0; overflow-wrap: anywhere; }
 [hidden] { display: none !important; }
+
+/* NEW */
+#ai-survey {
+  display: grid;
+  gap: 0.5rem;
+}
+
+#ai-survey input[type="checkbox"] {
+  width: auto;
+  margin-right: 0.5rem;
+}

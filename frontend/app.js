@@ -100,19 +100,50 @@ async function waitForJob(api, initialJob) {
   }
 }
 
+// fileInput.addEventListener('change', () => {
+//   clearResults();
+//   const file = fileInput.files[0];
+//   $('#file-details').textContent = file
+//     ? `${file.name} (${(file.size / 1_000_000).toFixed(2)} MB)` : 'No file selected.';
+//   updateSubmit();
+// });
+
+// operation.addEventListener('change', () => {
+//   clearResults();
+//   updateSubmit();
+// });
+// NEW ...
 fileInput.addEventListener('change', () => {
   clearResults();
   const file = fileInput.files[0];
+
   $('#file-details').textContent = file
-    ? `${file.name} (${(file.size / 1_000_000).toFixed(2)} MB)` : 'No file selected.';
+    ? `${file.name} (${(file.size / 1_000_000).toFixed(2)} MB)`
+    : 'No file selected.';
+
   updateSubmit();
 });
+
+function updateSurvey() {
+  const embedding = operation.value === 'embed';
+  const survey = $('#ai-survey');
+
+  survey.hidden = !embedding;
+
+  survey.querySelectorAll('input, select').forEach(control => {
+    control.disabled = !embedding;
+  });
+}
 
 operation.addEventListener('change', () => {
   clearResults();
+  updateSurvey();
   updateSubmit();
 });
 
+
+updateSurvey();
+// ... TILL THIS 
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (submitButton.disabled) return;
@@ -123,13 +154,29 @@ form.addEventListener('submit', async event => {
     const file = fileInput.files[0];
     validateFile(file);
     const embedding = operation.value === 'embed';
+    const aiStatus = $('#ai-status').value;
+
+    const aiTools = [
+      ...document.querySelectorAll('input[name="ai_tools"]:checked')
+    ].map(input => input.value);
+
+    if (embedding) {
+      if (!['generated', 'edited', 'both'].includes(aiStatus)) {
+        throw new Error('Select how AI was used.');
+      }
+
+      if (aiTools.length < 1 || aiTools.length > 4) {
+        throw new Error('Select 1 to 4 AI tools.');
+      }
+    }
+
     const api = createApi(API_BASE_URL);
     controls.forEach(control => { control.disabled = true; });
     form.setAttribute('aria-busy', 'true');
     status.textContent = 'Submitting...';
     status.hidden = false;
     if (embedding) {
-      const job = await waitForJob(api, await api.embed(file));
+      const job = await waitForJob(api, await api.embed(file, aiStatus, aiTools));
       status.textContent = 'Processing completed. Retrieving output...';
       downloadUrl = URL.createObjectURL(await api.download(job.id));
       download.href = downloadUrl;

@@ -20,6 +20,36 @@
         <option value="embed">Embed watermark</option>
         <option value="detect">Detect watermark</option>
       </select>
+      <fieldset id="ai-survey">
+        <legend>AI usage information</legend>
+
+        <label for="ai-status">
+          Was this image generated or edited using AI?
+        </label>
+
+        <select id="ai-status" required>
+          <option value="">Select an option</option>
+          <option value="generated">Generated using AI</option>
+          <option value="edited">Edited using AI</option>
+          <option value="both">Both generated and edited using AI</option>
+        </select>
+
+        <p>Which AI tools were used? Select 1 to 4.</p>
+
+        <label><input type="checkbox" name="ai_tools" value="unknown"> Unknown</label>
+        <label><input type="checkbox" name="ai_tools" value="openai"> OpenAI</label>
+        <label><input type="checkbox" name="ai_tools" value="midjourney"> Midjourney</label>
+        <label><input type="checkbox" name="ai_tools" value="stable_diffusion"> Stable Diffusion</label>
+        <label><input type="checkbox" name="ai_tools" value="flux"> FLUX</label>
+        <label><input type="checkbox" name="ai_tools" value="firefly"> Adobe Firefly</label>
+        <label><input type="checkbox" name="ai_tools" value="google"> Google</label>
+        <label><input type="checkbox" name="ai_tools" value="other"> Other</label>
+
+        <small>
+          This prototype records AI-generated or AI-edited images only.
+          Tool codes are provisional and require team agreement.
+        </small>
+      </fieldset>
       <button id="submit-button" type="submit" disabled>Submit</button>
     </form>
     <p id="status" role="status" aria-live="polite" hidden></p>

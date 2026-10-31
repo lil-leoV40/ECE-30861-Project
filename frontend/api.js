@@ -32,10 +32,25 @@ export function createApi(baseUrl) {
   }
 
   return {
-    async embed(file) {
+    // async embed(file) {
+    //   const body = new FormData();
+    //   body.append('file', file);
+    //   return (await request('watermark-jobs', { method: 'POST', body })).json();
+    // },
+    // NEW
+    async embed(file, aiStatus, aiTools) {
       const body = new FormData();
+
       body.append('file', file);
-      return (await request('watermark-jobs', { method: 'POST', body })).json();
+      body.append('ai_status', aiStatus);
+
+      aiTools.forEach(tool => {
+        body.append('ai_tools', tool);
+      });
+
+      return (
+        await request('watermark-jobs', { method: 'POST', body })
+      ).json();
     },
     async getJob(jobId) {
       return (await request(`watermark-jobs/${encodeURIComponent(jobId)}`)).json();
