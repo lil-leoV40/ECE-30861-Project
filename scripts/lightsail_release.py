@@ -63,9 +63,13 @@ def push_image(profile, service_name, tag):
         raise RuntimeError('CLI did not export complete temporary credentials; verify your aws-project login.')
     environment = os.environ.copy()
     environment.update({key: credentials[field] for key, field in variables.items()})
+    environment.pop('AWS_PROFILE', None)
+    environment.pop('AWS_DEFAULT_PROFILE', None)
     environment.update({'AWS_REGION': 'us-east-2', 'AWS_DEFAULT_REGION': 'us-east-2',
-                        'AWS_PROFILE': profile, 'AWS_EC2_METADATA_DISABLED': 'true'})
-    result = command(['aws', '--profile', profile, '--region', 'us-east-2',
+                        'AWS_EC2_METADATA_DISABLED': 'true'})
+    # Do not forward a profile: it makes the helper re-resolve that profile
+    # instead of using the temporary credentials supplied above.
+    result = command(['aws', '--region', 'us-east-2',
                       '--output', 'json', '--no-cli-pager', 'lightsail',
                       'push-container-image', '--service-name', service_name,
                       '--image', tag, '--label', 'release'], env=environment)

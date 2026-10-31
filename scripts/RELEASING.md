@@ -429,3 +429,9 @@ Credential export happens immediately before upload. Do not run the export comma
 by itself and paste its output: it contains secrets. If the CLI login expires,
 renew it before retrying. An upload-helper authentication failure stops before
 creating a deployment. Review service state before retrying any uncertain failure.
+
+For the upload subprocess only, the script omits --profile and removes AWS_PROFILE
+and AWS_DEFAULT_PROFILE from the child environment. The selected profile is still
+used for credential export and all normal AWS operations. Forwarding that profile
+to the helper can override its environment credential lookup. This does not change
+your shell settings or files in ~/.aws.

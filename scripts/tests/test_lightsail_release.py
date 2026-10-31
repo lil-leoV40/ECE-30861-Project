@@ -79,7 +79,10 @@ class ReleaseTests(unittest.TestCase):
         exported, uploaded = run.call_args_list
         self.assertIn('export-credentials', exported.args[0])
         self.assertEqual(uploaded.kwargs['env']['AWS_SESSION_TOKEN'], 'test-session')
-        self.assertEqual(uploaded.kwargs['env']['AWS_PROFILE'], 'test-profile')
+        self.assertFalse('AWS_PROFILE' in uploaded.kwargs['env'])
+        self.assertFalse('AWS_DEFAULT_PROFILE' in uploaded.kwargs['env'])
+        self.assertNotIn('--profile', uploaded.args[0])
+        self.assertIn('test-profile', exported.args[0])
         self.assertEqual(uploaded.kwargs['env']['AWS_REGION'], 'us-east-2')
         self.assertNotIn('test-secret', str(uploaded.args[0]))
         self.assertEqual(dict(os.environ), original_environment)
