@@ -13,3 +13,7 @@ img_upload_web/*.jpg
 img_upload_web/*.jpeg
 .myEnv
 .venv
+
+# Keep local-only files out of container builds
+.venv/
+release-reports/
