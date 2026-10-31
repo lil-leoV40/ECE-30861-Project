@@ -120,10 +120,12 @@ def validate(base, report, job_timeout=90):
 
     def image_flow(fmt, ext):
         photo = io.BytesIO()
-        original = Image.new('RGB', (400, 300), 'white')
+        with Image.open(ROOT / 'tester' / 'fixtures' / ('sample.' + ext)) as fixture:
+            original = fixture.convert('RGB')
         original.save(photo, format=fmt)
         job = request('POST', '/system/watermark-jobs', 202,
-                      files={'file': ('release-check.' + ext, photo.getvalue(), 'image/' + fmt.lower())}).json()
+                      files={'file': ('release-check.' + ext, photo.getvalue(), 'image/' + fmt.lower())},
+                      data={'ai_status': 'both', 'ai_tools': ['stable_diffusion', 'firefly']}).json()
         job_id = job['id']
         report.setdefault('job_ids', []).append(job_id)
         path = '/system/watermark-jobs/' + requests.utils.quote(job_id, safe='')

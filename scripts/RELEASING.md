@@ -213,10 +213,11 @@ python -m unittest -v test_hosted_integration.py
 ```
 
 `plan` prints instructions only: no AWS calls or changes. At the tooling version
-initially prepared, expect 5 workflow tests, 31 tester self-tests, and 3 application
+initially prepared, expect 5 workflow tests, 37 tester self-tests, and 3 application
 tests to pass. Counts can change as the project evolves; investigate failures.
 The workflow tests use simulated AWS responses and a temporary local HTTP server.
-They do not build a container or deploy. These manual checks are not GitHub CI.
+They do not build a container or deploy. Image checks send the demo API's required
+`ai_status=both` and `ai_tools=stable_diffusion,firefly` survey fields. These manual checks are not GitHub CI.
 
 ## 5. Log in to the correct AWS project
 
@@ -273,6 +274,10 @@ Use the root URL, without `/system` or `/tester`. This creates small image jobs 
 runs a tester session; it does not change hosting infrastructure. Only test targets
 you are authorized to exercise. Public validation itself needs no AWS credentials.
 Use `--skip-full-suite` for focused checks only.
+
+Image checks use the committed sample photo fixtures; uniform blank images can fail
+the demo watermark codec's output verification. Such failures remain a limitation,
+not proof that every supported image will process successfully.
 
 The seven focused checks cover HTML, expected health JSON, PNG and JPEG processing
 and download, missing-file 400, unsupported-file 415, and unknown-job 404.

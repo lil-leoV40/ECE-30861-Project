@@ -14,7 +14,6 @@ from threading import Event, Thread
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, UnidentifiedImageError
 
-from img_upload_web.watermark import embed_watermark
 from img_upload_web.job_store import (
     init_db,
     insert_job,
@@ -30,6 +29,10 @@ from img_upload_web.job_store import (
 )
 import sqlite3
 import json  # === NEW (cross-team testing): store setup data as text ===
+
+# NEW
+from img_upload_web.machine_readable import PayloadCodec, WatermarkService
+# TILL HERE
 
 
 # Set up folders for original and processed images
@@ -48,7 +51,9 @@ ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg'}
 # Hosted configuration: 15.5 MB per file, 16 MB per request
 app = Flask(__name__)
 CORS(app, resources={
-    r"/watermark-jobs.*": {
+    # NEW
+    r"/(watermark-jobs.*|detect)": {
+    # TILL HERE
         "origins": [
             "http://127.0.0.1:5500",
             "http://localhost:5500"
@@ -230,10 +235,13 @@ def mark_job_failed_safely(job_id, message):
         )
 
 # Process a saved image in the background
-def process_image_job(job_id, input_path, output_path):
+def process_image_job(job_id, input_path, output_path, ai_status=None, ai_codes=None):
     try:
         update_job_status(job_id, "processing")
-        embed_watermark(input_path, output_path)
+        # NEW
+        service = WatermarkService()
+        service.generate(input_path, output_path, ai_status, ai_codes)
+        # TILL HERE
         update_job_status(job_id, "completed")
 
     except sqlite3.Error:
@@ -264,7 +272,8 @@ def process_image_job(job_id, input_path, output_path):
         remove_file_safely(input_path)
 
 # Save the upload and queue a watermarking job
-def create_image_job(file):
+# def create_image_job(file):
+def create_image_job(file, ai_status=None, ai_codes=None):
     job_id = str(uuid4())
     filename = secure_filename(file.filename)
     extension = file.filename.rsplit('.', 1)[1].lower()
@@ -288,8 +297,16 @@ def create_image_job(file):
         raise
 
     try:
+        # executor.submit(
+        #     process_image_job, job_id, input_path, output_path
+        # )
         executor.submit(
-            process_image_job, job_id, input_path, output_path
+            process_image_job,
+            job_id,
+            input_path,
+            output_path,
+            ai_status,
+            ai_codes,
         )
     except Exception:
         app.logger.exception(
@@ -313,11 +330,8 @@ def create_watermark_job():
 
     payload = request.form.get("payload")
 
-    if payload is not None and len(payload) > 64:
-        return jsonify({
-            "code": "bad_request",
-            "message": "Payload must be 64 characters or fewer."
-        }), 400
+    survey_status = request.form.get("ai_status")
+    survey_tools = request.form.getlist("ai_tools")
 
     if file is None or not file.filename:
         return jsonify({
@@ -353,8 +367,22 @@ def create_watermark_job():
             "message": "Upload a valid PNG or JPEG image matching its extension."
         }), 400
 
+    # NEW
+    if payload is not None:
+        return jsonify(code="bad_request", message="Custom text payload is not supported on this branch; supply ai_status and ai_tools."), 400
+    codec = PayloadCodec()
+    if survey_status not in codec.AI_STATUSES:
+        return jsonify(code="bad_request", message="Select generated, edited, or both."), 400
     try:
-        job = create_image_job(file)
+        survey_codes = codec.AI_NAMES_strs2codes(survey_tools)
+    except ValueError as error:
+        return jsonify(code="bad_request", message=str(error)), 400
+    # TILL HERE
+
+    try:
+        # job = create_image_job(file)
+        job = create_image_job(file, survey_status, survey_codes)
+
 
     except sqlite3.Error:
         return database_error_response()
@@ -372,6 +400,39 @@ def create_watermark_job():
     return jsonify(job), 202, {
         "Location": f"/watermark-jobs/{job['id']}"
     }
+
+
+# NEW
+@app.route('/detect', methods=['POST'])
+def detect_watermark():
+    file = request.files.get('file')
+    if file is None or not file.filename:
+        return jsonify(code="bad_request", message="Select a file."), 400
+    file_size = get_file_size(file)
+    if file_size == 0:
+        return jsonify(code="bad_request", message="The uploaded file is empty."), 400
+    if file_size > MAX_FILE_SIZE:
+        return jsonify(code="payload_too_large", message="The file exceeds the 100 MB limit."), 413
+    if not allowed_file(file.filename):
+        return jsonify(code="unsupported_media_type", message="Only PNG and JPEG images are supported."), 415
+    try:
+        validate_image(file)
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
+        return jsonify(code="bad_request", message="Upload a valid PNG or JPEG image matching its extension."), 400
+
+    input_path = UPLOAD_FOLDER / f"detect_{uuid4().hex}_{secure_filename(file.filename)}"
+    try:
+        file.save(input_path)
+        result = WatermarkService().detect(input_path)
+        return jsonify(result), 200
+    except ValueError as error:
+        return jsonify(code="bad_request", message=str(error)), 400
+    except Exception:
+        app.logger.exception("Watermark detection failed")
+        return jsonify(code="processing_failed", message="Could not detect the watermark."), 500
+    finally:
+        remove_file_safely(input_path)
+# TILL HERE
 
 
 # Return the current job status
@@ -549,9 +610,9 @@ from img_upload_web.job_store import hosted_capacity_reached
 hosted_upload_lock = Lock()
 original_create_image_job = create_image_job
 
-def create_image_job(file):
+def create_image_job(file, ai_status=None, ai_codes=None):
     with hosted_upload_lock:
         cleanup_expired_jobs()
         if hosted_capacity_reached():
             raise TooManyRequests('Upload service is busy. Try again later.')
-        return original_create_image_job(file)
+        return original_create_image_job(file, ai_status, ai_codes)

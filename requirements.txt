@@ -3,3 +3,8 @@ Pillow==12.3.0
 gunicorn==26.2.0
 Flask-Cors==6.0.5
 requests==2.34.2
+numpy
+# Headless OpenCV avoids desktop GUI libraries in the Linux server container.
+opencv-python-headless
+PyWavelets
+reedsolo

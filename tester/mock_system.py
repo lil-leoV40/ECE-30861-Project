@@ -16,6 +16,9 @@ Modes:    good | broken | setup_fail | slow
 """
 
 import sys
+import zlib
+
+from reedsolo import RSCodec
 import threading
 import time
 import uuid
@@ -92,6 +95,18 @@ def create_mock_app(mode="good"):
         payload = request.form.get("payload")
         if payload is not None and len(payload) > 64:
             return project_error(400, "bad_request", "Payload must be 64 characters or fewer.")
+        # This section was modified for this branch's custom payload format.
+        if "ai_status" in request.form or "ai_tools" in request.form:
+            names = request.form.getlist("ai_tools")
+            codes = {"unknown": 0, "openai": 1, "midjourney": 2,
+                     "stable_diffusion": 3, "flux": 4, "firefly": 5,
+                     "google": 6, "other": 254}
+            statuses = {"generated": 1, "edited": 2, "both": 3}
+            status = request.form.get("ai_status")
+            if status not in statuses or not 1 <= len(names) <= 4 or len(set(names)) != len(names) or any(name not in codes for name in names):
+                return project_error(400, "bad_request", "Invalid survey.")
+            data = bytes([statuses[status], len(names), *[codes[name] for name in names], *([0] * (4 - len(names)))])
+            payload = bytes(RSCodec(4).encode(data + zlib.crc32(data).to_bytes(4, "big"))).hex()
         kind = file_type(f)
         if kind is None:
             if mode == "broken":   # wrong status on purpose
