@@ -12,7 +12,6 @@ from threading import Event, Thread
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, UnidentifiedImageError
 
-from img_upload_web.watermark import embed_watermark
 from img_upload_web.job_store import (
     init_db,
     insert_job,
@@ -29,7 +28,9 @@ from img_upload_web.job_store import (
 import sqlite3
 import json  # === NEW (cross-team testing): store setup data as text ===
 
-from img_upload_web.machine_readable import PayloadCodec #NEW
+# NEW
+from img_upload_web.machine_readable import PayloadCodec, WatermarkService
+# TILL HERE
 
 
 # Set up folders for original and processed images
@@ -47,7 +48,9 @@ ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg'}
 # Configure the app: 100 MB per file, 101 MB per request
 app = Flask(__name__)
 CORS(app, resources={
-    r"/watermark-jobs.*": {
+    # NEW
+    r"/(watermark-jobs.*|detect)": {
+    # TILL HERE
         "origins": [
             "http://127.0.0.1:5500",
             "http://localhost:5500"
@@ -230,7 +233,10 @@ def mark_job_failed_safely(job_id, message):
 def process_image_job(job_id, input_path, output_path, ai_status=None, ai_codes=None):
     try:
         update_job_status(job_id, "processing")
-        embed_watermark(input_path, output_path)
+        # NEW
+        service = WatermarkService()
+        service.generate(input_path, output_path, ai_status, ai_codes)
+        # TILL HERE
         update_job_status(job_id, "completed")
 
     except sqlite3.Error:
@@ -399,6 +405,39 @@ def create_watermark_job():
     return jsonify(job), 202, {
         "Location": f"/watermark-jobs/{job['id']}"
     }
+
+
+# NEW
+@app.route('/detect', methods=['POST'])
+def detect_watermark():
+    file = request.files.get('file')
+    if file is None or not file.filename:
+        return jsonify(code="bad_request", message="Select a file."), 400
+    file_size = get_file_size(file)
+    if file_size == 0:
+        return jsonify(code="bad_request", message="The uploaded file is empty."), 400
+    if file_size > MAX_FILE_SIZE:
+        return jsonify(code="payload_too_large", message="The file exceeds the 100 MB limit."), 413
+    if not allowed_file(file.filename):
+        return jsonify(code="unsupported_media_type", message="Only PNG and JPEG images are supported."), 415
+    try:
+        validate_image(file)
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
+        return jsonify(code="bad_request", message="Upload a valid PNG or JPEG image matching its extension."), 400
+
+    input_path = UPLOAD_FOLDER / f"detect_{uuid4().hex}_{secure_filename(file.filename)}"
+    try:
+        file.save(input_path)
+        result = WatermarkService().detect(input_path)
+        return jsonify(result), 200
+    except ValueError as error:
+        return jsonify(code="bad_request", message=str(error)), 400
+    except Exception:
+        app.logger.exception("Watermark detection failed")
+        return jsonify(code="processing_failed", message="Could not detect the watermark."), 500
+    finally:
+        remove_file_safely(input_path)
+# TILL HERE
 
 
 # Return the current job status

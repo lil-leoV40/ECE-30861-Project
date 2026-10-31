@@ -219,7 +219,7 @@ class ImageWatermarkCodec:
 
         return cv2.idct(marked_dct.astype(np.float32))
     
-    def extract(self, image):
+    def extract(self, image, return_confidence=False):
         if image is None or image.ndim != 3 or image.shape[2] != 3:
             raise ValueError("Expected a BGR image with 3 channels")
 
@@ -254,8 +254,7 @@ class ImageWatermarkCodec:
         ].astype(np.float32)
 
         ll, _ = pywt.dwt2(u_channel, "haar")
-
-        return self._extract_frame(ll)
+        return self._extract_frame(ll, return_confidence=return_confidence)
 
     def _extract_block(self, block):
         dct_block = cv2.dct(block.astype(np.float32))
@@ -265,7 +264,7 @@ class ImageWatermarkCodec:
 
         return int(remainder > self.strength / 2)
 
-    def _extract_frame(self, frame):
+    def _extract_frame(self, frame, return_confidence=False):
         rows, cols = frame.shape
         size = self.block_size
 
@@ -293,11 +292,15 @@ class ImageWatermarkCodec:
 
                 num += 1
 
-        return (ones * 2 > counts).astype(np.uint8)
+        bits = (ones * 2 > counts).astype(np.uint8)
+        if return_confidence:
+            agreements = np.maximum(ones, counts - ones) / counts
+            confidence = float(np.clip(np.mean(2 * agreements - 1), 0, 1))
+            return bits, confidence
+        return bits
+
     
 class WatermarkService:
-    """Connect the existing codecs to image files; no sidecar is used to detect."""
-
     def __init__(self):
         self.payload_codec = PayloadCodec()
         self.image_codec = ImageWatermarkCodec()
@@ -351,13 +354,17 @@ class WatermarkService:
 
     def detect(self, input_path):
         image = self._read_image(input_path)
-        bits = self.image_codec.extract(image)
+        # NEW
+        bits, confidence = self.image_codec.extract(image, return_confidence=True)
+        # TILL HERE
         extracted = np.packbits(bits).tobytes()
         try:
             decoded = self.payload_codec.decode(extracted)
         except ValueError:
             return {
                 "detected": False,
+                "confidence": confidence,
+                "mediaKind": "image",
                 "message": "No valid supported watermark was recovered. This does not establish whether AI was used.",
             }
         # Re-encode corrected fields for display, rather than displaying damaged bits.
@@ -365,12 +372,15 @@ class WatermarkService:
         statuses = {value: key for key, value in self.payload_codec.AI_STATUSES.items()}
         return {
             "detected": True,
+            "confidence": confidence,
+            "mediaKind": "image",
             "message": "A supported watermark passed ECC, CRC and field validation.",
             "decoded": decoded,
             "ai_status": statuses[decoded["ai_status"]],
             "ai_tools": [self.payload_codec.AI_NAMES.get(code, f"unregistered ({code})")
                          for code in decoded["ai_codes"]],
             "payload_decimal": list(payload),
+            "payload": payload.hex(),
             "payload_hex": payload.hex(),
             "payload_bytes": len(payload),
             "payload_bits": len(payload) * 8,
