@@ -3,3 +3,10 @@ Flask-Cors
 Pillow
 # NEW (tester): the tester sends HTTP requests to other teams' systems
 requests
+
+# NEW
+numpy
+opencv-python
+PyWavelets
+reedsolo
+# TILL HERE

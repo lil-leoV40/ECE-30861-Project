@@ -328,31 +328,6 @@ def create_watermark_job():
     survey_status = request.form.get("ai_status")
     survey_tools = request.form.getlist("ai_tools")
 
-    survey_codes = None
-
-    if survey_status is not None or survey_tools:
-        codec = PayloadCodec()
-
-        if survey_status not in codec.AI_STATUSES:
-            return jsonify({
-                "code": "bad_request",
-                "message": "Select generated, edited, or both."
-            }), 400
-
-        try:
-            survey_codes = codec.AI_NAMES_strs2codes(survey_tools)
-        except ValueError as error:
-            return jsonify({
-                "code": "bad_request",
-                "message": str(error)
-            }), 400
-        
-    if payload is not None and len(payload) > 64:
-        return jsonify({
-            "code": "bad_request",
-            "message": "Payload must be 64 characters or fewer."
-        }), 400
-
     if file is None or not file.filename:
         return jsonify({
             "code": "bad_request",
@@ -386,6 +361,18 @@ def create_watermark_job():
             "code": "bad_request",
             "message": "Upload a valid PNG or JPEG image matching its extension."
         }), 400
+
+    # NEW
+    if payload is not None:
+        return jsonify(code="bad_request", message="Custom text payload is not supported on this branch; supply ai_status and ai_tools."), 400
+    codec = PayloadCodec()
+    if survey_status not in codec.AI_STATUSES:
+        return jsonify(code="bad_request", message="Select generated, edited, or both."), 400
+    try:
+        survey_codes = codec.AI_NAMES_strs2codes(survey_tools)
+    except ValueError as error:
+        return jsonify(code="bad_request", message=str(error)), 400
+    # TILL HERE
 
     try:
         # job = create_image_job(file)

@@ -4,12 +4,13 @@ plus one full run of OUR tester against OUR real system.
 """
 
 import uuid
+from io import BytesIO
 
 import pytest
 
 from img_upload_web import job_store
 from tester.report_check import problems_in
-from tester import suite
+from tester import config, suite
 
 
 @pytest.fixture
@@ -17,6 +18,11 @@ def system_app(tmp_path, monkeypatch):
     monkeypatch.setattr(job_store, "DB_PATH", tmp_path / "jobs.db")
     from img_upload_web import main
     job_store.init_db()
+    # This section was modified for this branch's custom payload format.
+    for name in ("UPLOAD_FOLDER", "OUTPUT_FOLDER"):
+        folder = tmp_path / name.lower()
+        folder.mkdir()
+        monkeypatch.setattr(main, name, folder)
     return main.app
 
 
@@ -61,6 +67,25 @@ def test_our_tester_against_our_system(system_app, serve, tester):
     out = {x["test_id"]: x["outcome"] for x in report["results"]}
     assert out["T-01"] == out["T-02"] == out["T-03"] == "pass"   # PNG / JPEG work
     assert out["T-04"] == out["T-06"] == "fail"                  # no audio / video yet
-    assert out["T-07"] == "fail"                                 # no /detect yet
+    # This section was modified for this branch's custom payload format.
+    for tid in ("T-07", "T-08", "T-12", "T-13", "T-17", "T-22"):
+        assert out[tid] == "pass", report["results"]
     assert out["T-25"] == "pass"                                 # 413 for > 100 MB
     assert report["coverage"]["code"]["covered"] is None
+
+
+# This section was modified for this branch's custom payload format.
+@pytest.mark.parametrize("fields", [
+    {},
+    {"ai_status": "both"},
+    {"ai_status": "invalid", "ai_tools": "openai"},
+    {"ai_status": "both", "ai_tools": ["openai", "openai"]},
+    {"ai_status": "both", "ai_tools": "unregistered"},
+    {"ai_status": "both", "ai_tools": "openai", "payload": "ignored-text"},
+])
+def test_branch_rejects_invalid_survey(system_app, fields):
+    data = dict(fields)
+    data["file"] = (BytesIO((config.FIXTURES_DIR / "sample.png").read_bytes()), "sample.png")
+    response = system_app.test_client().post("/watermark-jobs", data=data)
+    assert response.status_code == 400
+    assert response.get_json()["code"] == "bad_request"

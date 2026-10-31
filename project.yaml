@@ -10,8 +10,10 @@ info:
     Expected behavior (useful as test cases):
     - A file uploaded to /watermark-jobs and downloaded from its /result
       endpoint MUST be reported as `detected: true` by /detect.
-    - The payload returned by /detect MUST match the payload supplied
-      when the watermark was embedded.
+    - On this branch, /detect returns the lowercase hex encoding of the
+      14-byte payload constructed from the supplied ai_status and ai_tools.
+    - This branch uses a custom survey payload, not arbitrary input text.
+      Audio and video remain planned; the current backend supports images only.
     - A file that was never watermarked SHOULD return `detected: false`.
     - Unsupported file types MUST return 415; files over the size limit MUST return 413.
 
@@ -60,6 +62,10 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/WatermarkRequest'
+            encoding:
+              ai_tools:
+                style: form
+                explode: true
       responses:
         '202':
           description: Job accepted and queued
@@ -213,19 +219,6 @@ paths:
         '400': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
 components:
-  responses:
-    Error:
-      description: Error with code, message and source "system"
-      content:
-        application/json:
-          schema:
-            type: object
-            required: [message, source]
-            properties:
-              code: {type: string}
-              message: {type: string, minLength: 1}
-              source: {type: string, enum: [system]}
-components:
   parameters:
     JobId:
       name: jobId
@@ -243,17 +236,25 @@ components:
 
     WatermarkRequest:
       type: object
-      required: [file]
+      required: [file, ai_status, ai_tools]
       properties:
         file:
           type: string
           format: binary
-          description: "Supported: PNG, JPEG, WAV, MP3, MP4. Max 100 MB."
-        payload:
+          description: "Implemented: PNG, JPG, JPEG. Planned: WAV, MP3, MP4. Max 100 MB."
+        # This section was modified for this branch's custom payload format.
+        ai_status:
           type: string
-          maxLength: 64
-          description: Optional custom text to hide inside the watermark
-          example: class-project-team-7
+          enum: [generated, edited, both]
+        ai_tools:
+          type: array
+          minItems: 1
+          maxItems: 4
+          uniqueItems: true
+          description: Repeated multipart ai_tools fields; code mapping is branch-local.
+          items:
+            type: string
+            enum: [unknown, openai, midjourney, stable_diffusion, flux, firefly, google, other]
 
     Job:
       type: object
@@ -288,12 +289,16 @@ components:
           type: number
           minimum: 0
           maximum: 1
+          description: Mean normalized bit-vote consistency before ECC; not the probability of AI origin or watermark authenticity.
           example: 0.97
         mediaKind:
           $ref: '#/components/schemas/MediaKind'
         payload:
           type: [string, null]
-          description: Custom payload recovered from the watermark, if any
+          # This section was modified for this branch's custom payload format.
+          description: Lowercase hex of 14 bytes; status (1), count (1), four AI codes (4), CRC32 (4), Reed-Solomon parity (4). Codes are unknown=0, openai=1, midjourney=2, stable_diffusion=3, flux=4, firefly=5, google=6, other=254. Unused slots are zero; absent if not detected.
+          pattern: '^[0-9a-f]{28}$'
+          example: 03020305000059e8ed687f6d5776
 
     Error:
       type: object
@@ -307,6 +312,17 @@ components:
           example: Files of type image/gif are not supported.
 
   responses:
+    Error:
+      description: Error with code, message and source "system"
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [message, source]
+            properties:
+              code: {type: string}
+              message: {type: string, minLength: 1}
+              source: {type: string, enum: [system]}
     BadRequest:
       description: Request was malformed or missing required fields
       content:
