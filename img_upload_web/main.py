@@ -227,7 +227,7 @@ def mark_job_failed_safely(job_id, message):
         )
 
 # Process a saved image in the background
-def process_image_job(job_id, input_path, output_path):
+def process_image_job(job_id, input_path, output_path, ai_status=None, ai_codes=None):
     try:
         update_job_status(job_id, "processing")
         embed_watermark(input_path, output_path)
@@ -261,7 +261,8 @@ def process_image_job(job_id, input_path, output_path):
         remove_file_safely(input_path)
 
 # Save the upload and queue a watermarking job
-def create_image_job(file):
+# def create_image_job(file):
+def create_image_job(file, ai_status=None, ai_codes=None):
     job_id = str(uuid4())
     filename = secure_filename(file.filename)
     extension = file.filename.rsplit('.', 1)[1].lower()
@@ -285,8 +286,16 @@ def create_image_job(file):
         raise
 
     try:
+        # executor.submit(
+        #     process_image_job, job_id, input_path, output_path
+        # )
         executor.submit(
-            process_image_job, job_id, input_path, output_path
+            process_image_job,
+            job_id,
+            input_path,
+            output_path,
+            ai_status,
+            ai_codes,
         )
     except Exception:
         app.logger.exception(
@@ -310,28 +319,27 @@ def create_watermark_job():
 
     payload = request.form.get("payload")
 
-    ai_status = request.form.get("ai_status")
-    ai_tools = request.form.getlist("ai_tools")
+    survey_status = request.form.get("ai_status")
+    survey_tools = request.form.getlist("ai_tools")
 
     survey_codes = None
 
-    if ai_status is not None or ai_tools:
+    if survey_status is not None or survey_tools:
         codec = PayloadCodec()
 
-        if ai_status not in codec.AI_STATUSES:
+        if survey_status not in codec.AI_STATUSES:
             return jsonify({
                 "code": "bad_request",
                 "message": "Select generated, edited, or both."
             }), 400
 
         try:
-            survey_codes = codec.AI_NAMES_strs2codes(ai_tools)
+            survey_codes = codec.AI_NAMES_strs2codes(survey_tools)
         except ValueError as error:
             return jsonify({
                 "code": "bad_request",
                 "message": str(error)
             }), 400
-
         
     if payload is not None and len(payload) > 64:
         return jsonify({
@@ -374,7 +382,9 @@ def create_watermark_job():
         }), 400
 
     try:
-        job = create_image_job(file)
+        # job = create_image_job(file)
+        job = create_image_job(file, survey_status, survey_codes)
+
 
     except sqlite3.Error:
         return database_error_response()

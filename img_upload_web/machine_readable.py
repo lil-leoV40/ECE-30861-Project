@@ -1,3 +1,6 @@
+# NEW
+from pathlib import Path
+# TILL HERE
 import zlib
 from reedsolo import RSCodec, ReedSolomonError
 import cv2
@@ -302,7 +305,6 @@ class WatermarkService:
     @staticmethod
     def _read_image(input_path):
         # Byte-based IO also supports Windows paths containing non-ASCII text.
-        from pathlib import Path
         encoded = np.frombuffer(Path(input_path).read_bytes(), dtype=np.uint8)
         if not len(encoded):
             raise ValueError("The uploaded image is empty")
@@ -313,17 +315,31 @@ class WatermarkService:
             raise ValueError("Image exceeds the prototype limit of 20 megapixels")
         return image
 
-    def generate(self, input_path, output_path, status, names):
-        from pathlib import Path
-        payload = self.payload_codec.encode_survey(status, names)
+    # NEW
+    def generate(self, input_path, output_path, status, ai_codes):
+        try:
+            status_code = self.payload_codec.AI_STATUSES[status]
+        except KeyError as error:
+            raise ValueError("Select generated, edited, or both") from error
+        payload = self.payload_codec.encode(status_code, ai_codes)
+        # TILL HERE
         expected = self.payload_codec.decode(payload)
         image = self._read_image(input_path)
         bits = np.unpackbits(np.frombuffer(payload, dtype=np.uint8))
         marked = self.image_codec.embed(image, bits)
         output_path = Path(output_path)
-        if output_path.suffix.lower() != ".png":
-            raise ValueError("This prototype generates PNG output")
-        ok, encoded = cv2.imencode(".png", marked)
+        # NEW
+        suffix = output_path.suffix.lower()
+        if suffix == ".png":
+            ok, encoded = cv2.imencode(".png", marked)
+        elif suffix in (".jpg", ".jpeg"):
+            ok, encoded = cv2.imencode(
+                ".jpg", marked,
+                [cv2.IMWRITE_JPEG_QUALITY, 95],
+            )
+        else:
+            raise ValueError("Output must be PNG, JPG, or JPEG")
+        # TILL HERE
         if not ok:
             raise ValueError("Cannot encode the output image")
         output_path.write_bytes(encoded.tobytes())
