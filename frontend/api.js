@@ -36,11 +36,10 @@ export function createApi(baseUrl) {
       const body = new FormData();
 
       body.append('file', file);
-      body.append('ai_status', aiStatus);
-
-      aiTools.forEach(tool => {
-        body.append('ai_tools', tool);
-      });
+      if (!file.name.toLowerCase().endsWith('.wav')) {
+        body.append('ai_status', aiStatus);
+        aiTools.forEach(tool => body.append('ai_tools', tool));
+      }
 
       return (
         await request('watermark-jobs', { method: 'POST', body })

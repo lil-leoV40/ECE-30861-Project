@@ -11,7 +11,7 @@ const errorBox = $('#error');
 const results = $('#results');
 const download = $('#download-link');
 const detection = $('#detection-results');
-const extensions = new Set(['png', 'jpg', 'jpeg']);
+const extensions = new Set(['png', 'jpg', 'jpeg', 'wav']);
 let downloadUrl = null;
 
 function clearResults() {
@@ -37,7 +37,7 @@ function showError(message) {
 function validateFile(file) {
   if (!file) throw new Error('Select a file first.');
   if (!extensions.has(file.name.split('.').pop().toLowerCase())) {
-    throw new Error('Unsupported file type. Choose a PNG or JPEG image.');
+    throw new Error('Unsupported file type. Choose PNG, JPEG, or a supported PCM WAV file.');
   }
   if (!file.size) throw new Error('The selected file is empty.');
   if (file.size > 100_000_000) throw new Error('The selected file exceeds the 100 MB upload limit.');
@@ -72,7 +72,7 @@ function showDetection(result) {
     throw new Error('Could not read the detection results.');
   }
   addResult('Watermark detected', result.detected ? 'Yes' : 'No');
-  addResult('Watermark signal consistency', `${(result.confidence * 100).toFixed(1)}%`);
+  addResult(result.mediaKind === 'audio' ? 'Watermark coverage' : 'Watermark signal consistency', `${(result.confidence * 100).toFixed(1)}%`);
   addResult('Media type', result.mediaKind);
   if (typeof result.message === 'string') addResult('Details', result.message);
   if (result.detected) {
@@ -82,7 +82,7 @@ function showDetection(result) {
     if (Array.isArray(result.ai_tools)) addResult('Recorded AI tools', result.ai_tools.map(tool => tools[tool] || tool).join(', '));
     if (typeof result.payload === 'string') addResult('Encoded watermark (hex)', result.payload);
   }
-  $('#detection-note').hidden = false;
+  $('#detection-note').hidden = result.mediaKind !== 'image';
   results.hidden = false;
 }
 
@@ -118,18 +118,24 @@ fileInput.addEventListener('change', () => {
     ? `${file.name} (${(file.size / 1_000_000).toFixed(2)} MB)`
     : 'No file selected.';
 
+  updateSurvey();
   updateSubmit();
 });
+
+function isAudioFile(file) {
+  return file?.name.toLowerCase().endsWith('.wav') ?? false;
+}
 
 function updateSurvey() {
   const embedding = operation.value === 'embed';
   const survey = $('#ai-survey');
   submitButton.textContent = embedding ? 'Embed watermark' : 'Detect watermark';
 
-  survey.hidden = !embedding;
+  const needsSurvey = embedding && !isAudioFile(fileInput.files[0]);
+  survey.hidden = !needsSurvey;
 
   survey.querySelectorAll('input, select').forEach(control => {
-    control.disabled = !embedding;
+    control.disabled = !needsSurvey;
   });
 }
 
@@ -157,7 +163,7 @@ form.addEventListener('submit', async event => {
       ...document.querySelectorAll('input[name="ai_tools"]:checked')
     ].map(input => input.value);
 
-    if (embedding) {
+    if (embedding && !isAudioFile(file)) {
       if (!['generated', 'edited', 'both'].includes(aiStatus)) {
         throw new Error('Select how AI was used.');
       }
@@ -178,8 +184,10 @@ form.addEventListener('submit', async event => {
       downloadUrl = URL.createObjectURL(await api.download(job.id));
       download.href = downloadUrl;
       download.download = `watermarked-${file.name}`;
-      $('#result-preview').src = downloadUrl;
-      $('#result-preview').hidden = false;
+      if (!isAudioFile(file)) {
+        $('#result-preview').src = downloadUrl;
+        $('#result-preview').hidden = false;
+      }
       download.hidden = false;
       results.hidden = false;
       status.textContent = 'Your processed file is ready to download.';

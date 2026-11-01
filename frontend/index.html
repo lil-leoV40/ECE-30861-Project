@@ -8,12 +8,12 @@
 </head>
 <body>
   <main>
-    <h1>AI Media Watermarking</h1><p><strong>Image watermarking and detection</strong> · PNG and JPEG supported. Audio and video are not available yet.</p>
-    <p>Embed AI usage information in an image, or detect a supported watermark and read its recorded information. The watermark is machine-readable rather than a visible label.</p>
+    <h1>AI Media Watermarking</h1><p><strong>Image and WAV watermarking</strong></p>
+    <p>Upload an image or WAV recording to embed or detect a watermark.</p>
     <form id="watermark-form">
       <label for="media-file">Media file</label>
-      <input id="media-file" type="file" accept=".png,.jpg,.jpeg" aria-describedby="file-help file-details error" required>
-      <small id="file-help">PNG or JPEG, up to 100 MB per file (100,000,000 bytes); maximum image size 20 megapixels. Output keeps the original image format.</small>
+      <input id="media-file" type="file" accept=".png,.jpg,.jpeg,.wav" aria-describedby="file-help file-details error" required>
+      <small id="file-help">PNG, JPEG, or 16-bit PCM WAV. Maximum file size: 100 MB. Images must not exceed 20 megapixels. Output keeps the input format.</small>
       <p id="file-details">No file selected.</p>
       <label for="operation">Operation</label>
       <select id="operation">
@@ -60,7 +60,7 @@
       <p id="detection-note" hidden>Detection looks for this application’s supported watermark. No watermark found does not establish whether AI was used. The confidence score measures consistency of extracted bits, not the probability that an image is AI-generated.</p>
       <a id="download-link" hidden>Download processed file</a>
     </section>
-  <p><small>Uploads are processed on the server. Original uploads are deleted after processing. Results expire after one hour and may be lost on service restart. Expired files are cleaned up periodically. Anyone with a result link can access it until expiry. Do not upload sensitive photos.</small></p></main>
+  <p><small>Uploads are processed on the server. Original uploads are deleted after processing. Results expire after one hour and may be lost on service restart. Expired files are cleaned up periodically. Anyone with a result link can access it until expiry. Do not upload sensitive media.</small></p></main>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

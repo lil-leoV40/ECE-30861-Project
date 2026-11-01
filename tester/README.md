@@ -54,7 +54,8 @@ Our own system and our tester run in **one** server: the system at `/system`
 | `mock_system.py` | A pretend system that follows the full contract, with "broken" modes |
 | `report_check.py` | Checks that any report (ours or another team's) is well formed |
 | `run_remote.py` | Does what a grader does: setup â†’ run â†’ report, from the command line |
-| `selftest/` | 40 automated tests that test the tester |
+| `selftest/` | Local checks for the tester and its integration with our system |
+| `../tests/test_audio_watermark.py` | Local WAV watermarking and audio API regression tests |
 | `openapi/` | OpenAPI descriptions of the tester and of our system's test endpoints |
 | `../wsgi.py` | Starts the system and tester together |
 | `../deploy/Dockerfile` | Example container image for AWS Lightsail |
@@ -68,8 +69,11 @@ Run these from the project folder (the one containing `wsgi.py`).
 .\.myEnv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt -r requirements-dev.txt
 
-# 2. Run the tester's own tests (about 25 seconds). Expect "40 passed".
-python -m pytest tester/selftest -v
+# 2. Run the local application and tester checks.
+python -m pytest tests tester/selftest -v
+
+# Optional: run only the audio checks.
+python -m pytest tests/test_audio_watermark.py -v
 
 # 3. Start our system + tester together. Leave this window open.
 python wsgi.py
@@ -86,7 +90,22 @@ third window with `python -m tester.mock_system` and use
 `--target http://127.0.0.1:8002`. Try `python -m tester.mock_system broken`
 to see fails and errors.
 
-## What the tests check
+## Local checks versus service tests
+
+The pytest checks above run locally. They include tester checks and
+application regression tests, including WAV embedding, detection,
+validation, and blocking downloads after processing failure.
+
+The service suite in `suite.py` remains 25 tests, T-01 through T-25.
+`run_remote.py` runs that suite against the selected service and saves
+`report_<session id>.json`. The additional local audio tests are not included
+in that report.
+
+Local audio tests do not establish inaudibility or representative
+real-world detection accuracy. Run the service suite against the deployed
+URL when reporting deployed-system results.
+
+## What the service tests check
 
 | Test | Checks | Criterion |
 |---|---|---|

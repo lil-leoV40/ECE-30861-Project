@@ -66,7 +66,8 @@ def test_our_tester_against_our_system(system_app, serve, tester):
     assert problems_in(report, suite.PLANNED_IDS) == []
     out = {x["test_id"]: x["outcome"] for x in report["results"]}
     assert out["T-01"] == out["T-02"] == out["T-03"] == "pass"   # PNG / JPEG work
-    assert out["T-04"] == out["T-06"] == "fail"                  # no audio / video yet
+    assert out["T-04"] == "pass"                               # PCM WAV
+    assert out["T-06"] == "fail"                               # video not implemented
     # This section was modified for this branch's custom payload format.
     for tid in ("T-07", "T-08", "T-12", "T-13", "T-17", "T-22"):
         assert out[tid] == "pass", report["results"]

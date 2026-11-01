@@ -1,4 +1,5 @@
 import os
+import wave
 from pathlib import Path
 from werkzeug.exceptions import TooManyRequests
 from flask import (
@@ -32,6 +33,7 @@ import json  # === NEW (cross-team testing): store setup data as text ===
 
 # NEW
 from img_upload_web.machine_readable import PayloadCodec, WatermarkService
+from img_upload_web.audio_watermark import validate_wav, embed_audio, detect_audio
 # TILL HERE
 
 
@@ -46,7 +48,8 @@ UPLOAD_FOLDER.mkdir(exist_ok=True)
 OUTPUT_FOLDER.mkdir(exist_ok=True)
 
 # Define allowed image extensions
-ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg'}
+IMAGE_EXTENSIONS = {'png', 'jpg', 'jpeg'}
+ALLOWED_EXTENSIONS = IMAGE_EXTENSIONS | {'wav'}
 
 # 100 MB per file; reserve 1 MB of request overhead for multipart fields.
 app = Flask(__name__)
@@ -105,6 +108,13 @@ def validate_image(file):
     if actual_format != expected_format:
         raise ValueError("The image format does not match its extension.")
         
+def validate_media(file):
+    if file.filename.rsplit('.', 1)[-1].lower() == 'wav':
+        validate_wav(file.stream)
+    else:
+        validate_image(file)
+
+
 # Check whether the backend is running
 @app.route('/health', methods=['GET'])
 def health():
@@ -239,8 +249,11 @@ def process_image_job(job_id, input_path, output_path, ai_status=None, ai_codes=
     try:
         update_job_status(job_id, "processing")
         # NEW
-        service = WatermarkService()
-        service.generate(input_path, output_path, ai_status, ai_codes)
+        if input_path.suffix.lower() == '.wav':
+            embed_audio(input_path, output_path)
+        else:
+            service = WatermarkService()
+            service.generate(input_path, output_path, ai_status, ai_codes)
         # TILL HERE
         update_job_status(job_id, "completed")
 
@@ -265,7 +278,7 @@ def process_image_job(job_id, input_path, output_path, ai_status=None, ai_codes=
         remove_file_safely(output_path)
         mark_job_failed_safely(
             job_id,
-            "Could not process the image."
+            "Could not process and verify the uploaded media."
         )
 
     finally:
@@ -285,7 +298,7 @@ def create_image_job(file, ai_status=None, ai_codes=None):
     job = {
         "id": job_id,
         "status": "queued",
-        "mediaKind": "image",
+        "mediaKind": "audio" if extension == 'wav' else "image",
         "createdAt": datetime.now(timezone.utc).isoformat()
     }
 
@@ -356,27 +369,29 @@ def create_watermark_job():
     if not allowed_file(file.filename):
         return jsonify({
             "code": "unsupported_media_type",
-            "message": "Only PNG and JPEG images are supported."
+            "message": "Supported files are PNG, JPEG, and PCM WAV."
         }), 415
 
     try:
-        validate_image(file)
-    except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombError):
+        validate_media(file)
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError, wave.Error, EOFError, Image.DecompressionBombError) as error:
         return jsonify({
             "code": "bad_request",
-            "message": "Upload a valid PNG or JPEG image matching its extension."
+            "message": str(error) if file.filename.lower().endswith('.wav') else "Upload a valid PNG or JPEG image matching its extension."
         }), 400
 
     # NEW
     if payload is not None:
-        return jsonify(code="bad_request", message="Custom text payload is not supported on this branch; supply ai_status and ai_tools."), 400
-    codec = PayloadCodec()
-    if survey_status not in codec.AI_STATUSES:
-        return jsonify(code="bad_request", message="Select generated, edited, or both."), 400
-    try:
-        survey_codes = codec.AI_NAMES_strs2codes(survey_tools)
-    except ValueError as error:
-        return jsonify(code="bad_request", message=str(error)), 400
+        return jsonify(code="bad_request", message="Custom text payload is not supported."), 400
+    survey_codes = None
+    if not file.filename.lower().endswith('.wav'):
+        codec = PayloadCodec()
+        if survey_status not in codec.AI_STATUSES:
+            return jsonify(code="bad_request", message="Select generated, edited, or both."), 400
+        try:
+            survey_codes = codec.AI_NAMES_strs2codes(survey_tools)
+        except ValueError as error:
+            return jsonify(code="bad_request", message=str(error)), 400
     # TILL HERE
 
     try:
@@ -414,16 +429,18 @@ def detect_watermark():
     if file_size > MAX_FILE_SIZE:
         return jsonify(code="payload_too_large", message="The file exceeds the 100 MB limit."), 413
     if not allowed_file(file.filename):
-        return jsonify(code="unsupported_media_type", message="Only PNG and JPEG images are supported."), 415
+        return jsonify(code="unsupported_media_type", message="Supported files are PNG, JPEG, and PCM WAV."), 415
     try:
-        validate_image(file)
-    except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
-        return jsonify(code="bad_request", message="Upload a valid PNG or JPEG image matching its extension."), 400
+        validate_media(file)
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError, wave.Error, EOFError, Image.DecompressionBombError) as error:
+        message = str(error) if file.filename.lower().endswith('.wav') else "Upload a valid PNG or JPEG image matching its extension."
+        return jsonify(code="bad_request", message=message), 400
 
     input_path = UPLOAD_FOLDER / f"detect_{uuid4().hex}_{secure_filename(file.filename)}"
     try:
         file.save(input_path)
-        result = WatermarkService().detect(input_path)
+        result = (detect_audio(input_path) if input_path.suffix.lower() == '.wav'
+                  else WatermarkService().detect(input_path))
         return jsonify(result), 200
     except ValueError as error:
         return jsonify(code="bad_request", message=str(error)), 400

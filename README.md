@@ -2,6 +2,44 @@
 
 AI image watermarking project for Purdue ECE 30861.
 
+## Experimental WAV support in this checkout
+
+This branch adds audio embedding and detection through the existing
+`/watermark-jobs` and `/detect` endpoints. It has not been deployed by this change;
+the deployed release described below is separate.
+
+- Audio input/output: 16-bit PCM WAV, mono/stereo, 16–48 kHz, at least 4096
+  sample frames; 100 MB per-file and 101 MB request limits still apply.
+- Image survey fields remain required for PNG/JPEG. WAV uses a fixed public
+  marker and does not encode survey metadata or custom messages.
+- Every audio block/channel is checked, including the ending. Already fully
+  marked input is preserved at the sample level; otherwise the marker is embedded
+  throughout. The saved output must verify before the job becomes completed.
+  Failed outputs are removed and cannot be downloaded through the result endpoint.
+- Audio `confidence` is the fraction of block/channel checks passing, not a
+  probability. A negative result does not establish whether AI was used.
+- This aligned-waveform prototype is not robust to cropping, resampling, or
+  compression. MP3 is not supported. Inaudibility and broad-content accuracy
+  are not established. Silence is changed by a small nonzero pattern.
+- The strength is 4% of block RMS, with a one-PCM-step RMS floor. The provisional
+  correlation threshold (0.035197216340624234) came from 30 marked and 30 unmarked
+  synthetic calibration files. Separate experiments had zero false detections in
+  100 normal and 200 quiet synthetic noise controls; this does not establish a
+  population false-positive rate. Experiments are local, Git-ignored evidence.
+- No PyTorch, downloaded model, FFmpeg, or extra production dependency is needed.
+
+Run focused tests with `python -m pytest tests/test_audio_watermark.py -q`.
+Run all local application and tester checks with
+`python -m pytest tests tester/selftest -q`. The tester self-tests also exercise
+the existing PNG/JPEG flow. Frontend
+requirements in `frontend/docs/requirements.md` remain the broader Phase 4 target;
+MP3 and proven inaudibility are still incomplete.
+
+Contract limitation: the current shared `project.yaml` still requires image survey
+fields for every embedding request and describes image-specific confidence.
+The experimental WAV path accepts the file alone; coordinate that schema update
+with the API owner before claiming full contract conformance.
+
 ## Current deployed release
 
 Deployment **5** was released and validated on **October 31, 2026**.
@@ -84,14 +122,25 @@ runs and repeated runs of a consumed session return HTTP 409.
 ## Test, validate, and release
 
 ```text
-python -m pytest tester/selftest -q
+python -m pytest tests tester/selftest -q
 python -m unittest discover -s scripts/tests -v
 python -m unittest -v test_hosted_integration.py
 ```
 
-Latest relevant local checks passed: 40 tester self-tests, 11 release-workflow tests,
-and four application integration tests. The tests were exercised during integration
-and release preparation, not as a configured GitHub CI job.
+During deployment 5 preparation, local checks passed: 40 tester self-tests,
+11 release-workflow tests, and four application integration tests. These are
+historical results, not verification of the current audio changes. The tests were
+exercised locally, not as a configured GitHub CI job.
+
+The audio changes add 18 local test cases in `tests/test_audio_watermark.py`.
+After the audio test file was moved from `tester/selftest/` to `tests/` and its
+parameterized cases were given readable names, the developer reran the combined
+suite and reported all 58 local application and tester checks passing.
+
+These local checks are separate from the 25-test service suite. Use
+`python -m tester.run_remote --tester <tester-base-url> --target <system-base-url>`
+to test a running service and save its report. Deployed-system results must come
+from a run against the deployed system URL.
 
 Use `python scripts/lightsail_release.py plan` for a no-change preview.
 Follow [the macOS/Windows release guide](scripts/RELEASING.md) for prerequisites,
