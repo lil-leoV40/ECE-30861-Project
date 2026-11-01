@@ -14,10 +14,10 @@ Test plan (always run in this order, each reported exactly once):
               of the same format that differs from the original
   T-07..T-11  /detect on each watermarked file says detected=true (AC-04)
   T-12..T-16  /detect on each never-watermarked file says false    (AC-04)
-  T-17        A custom payload survives embed -> detect            (AC-04, contract)
+  T-17        The survey-derived 14-byte payload survives embed -> detect            (AC-04, contract)
   T-18        Detection accuracy over T-07..T-16 is >= 90%          (AC-04 threshold)
   T-19..T-25  Expected project errors: 415 unsupported type (embed and
-              detect), 400 missing file, 400 payload > 64 chars,
+              detect), 400 missing file, 400 more than four AI tools,
               404 unknown job (status and result), 413 file > 100 MB
 
 Outcome rules (from the testing spec):
@@ -36,8 +36,8 @@ import uuid
 
 import requests
 
-from tester import config
-from tester.client import RunBudgetExceeded, TargetClient
+from pod_system_tester import config
+from pod_system_tester.client import RunBudgetExceeded, TargetClient
 
 
 # ---------------------------------------------------------------------------
@@ -82,7 +82,9 @@ FORMATS = {
 
 MAX_UPLOAD_BYTES = 100_000_000   # contract: "Max 100 MB"; README: 100,000,000 bytes
 GENERATOR_NAME = "ece30861-pod-tester"
-TEST_PAYLOAD = "ece30861-pod-check"   # <= 64 characters, as the contract allows
+# This section was modified for this branch's custom payload format.
+TEST_SURVEY = {"ai_status": "both", "ai_tools": ["stable_diffusion", "firefly"]}
+TEST_PAYLOAD = "03020305000059e8ed687f6d5776"  # 14 bytes, including CRC32 and ECC
 
 
 def looks_like(fmt, data):
@@ -198,19 +200,15 @@ def check_job_body(body, kind):
     return problems
 
 
-def embed_and_download(ctx, fmt, payload=None):
+def embed_and_download(ctx, fmt):
     """
     Upload -> poll -> download. Returns (watermarked_bytes, None) on success,
     or (None, result_dict) describing what went wrong.
     """
     spec = FORMATS[fmt]
     original = load_fixture(spec["sample"])
-    form = {"generator": GENERATOR_NAME}   # DECISION: see note below
-    if payload is not None:
-        form["payload"] = payload
-    # NOTE: project_mockup.yaml v0.1.0 dropped the 'generator' field, but the
-    # graded Phase 2 contract made it REQUIRED. Sending it satisfies both
-    # versions; systems that do not use it simply ignore an extra form field.
+    # This section was modified for this branch's custom payload format.
+    form = dict(TEST_SURVEY)
     resp = ctx.client.call("POST", "/watermark-jobs",
                            files={"file": (spec["sample"], original, spec["mime"])},
                            data=form)
@@ -356,7 +354,7 @@ def make_detect_control_test(fmt):
 
 
 def t_payload_roundtrip(ctx):
-    data, problem = embed_and_download(ctx, "png", payload=TEST_PAYLOAD)
+    data, problem = embed_and_download(ctx, "png")
     if problem:
         return problem
     resp = detect(ctx, "payload.png", data, "image/png")
@@ -406,11 +404,13 @@ def t_missing_file(ctx):
     return check_error_body(resp, 400, "POST /watermark-jobs without a 'file' field")
 
 
-def t_payload_too_long(ctx):
+# This section was modified for this branch's custom payload format.
+def t_too_many_ai_tools(ctx):
     resp = ctx.client.call("POST", "/watermark-jobs",
                            files={"file": ("sample.png", load_fixture("sample.png"), "image/png")},
-                           data={"generator": GENERATOR_NAME, "payload": "x" * 65})
-    return check_error_body(resp, 400, "POST /watermark-jobs with a 65-character payload")
+                           data={"ai_status": "both", "ai_tools": [
+                               "openai", "midjourney", "stable_diffusion", "flux", "firefly"]})
+    return check_error_body(resp, 400, "POST /watermark-jobs with more than four AI tools")
 
 
 def t_unknown_job(ctx):
@@ -505,7 +505,7 @@ def build_plan():
         ("T-19", t_unsupported_embed, ["C-07"], []),
         ("T-20", t_unsupported_detect, ["C-06", "C-07"], []),
         ("T-21", t_missing_file, ["C-07"], []),
-        ("T-22", t_payload_too_long, ["C-07"], []),
+        ("T-22", t_too_many_ai_tools, ["C-07"], []),
         ("T-23", t_unknown_job, ["C-05"], []),
         ("T-24", t_unknown_result, ["C-05"], []),
         ("T-25", t_oversize, ["C-07"], []),

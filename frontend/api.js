@@ -1,4 +1,4 @@
-// Browser requests for the contract in project_mockup.yaml.
+// Browser requests for the contract in project.yaml.
 export function createApi(baseUrl) {
   const base = new URL(baseUrl);
   if (!['http:', 'https:'].includes(base.protocol)) {
@@ -32,10 +32,18 @@ export function createApi(baseUrl) {
   }
 
   return {
-    async embed(file) {
+    async embed(file, aiStatus, aiTools) {
       const body = new FormData();
+
       body.append('file', file);
-      return (await request('watermark-jobs', { method: 'POST', body })).json();
+      if (!file.name.toLowerCase().endsWith('.wav')) {
+        body.append('ai_status', aiStatus);
+        aiTools.forEach(tool => body.append('ai_tools', tool));
+      }
+
+      return (
+        await request('watermark-jobs', { method: 'POST', body })
+      ).json();
     },
     async getJob(jobId) {
       return (await request(`watermark-jobs/${encodeURIComponent(jobId)}`)).json();

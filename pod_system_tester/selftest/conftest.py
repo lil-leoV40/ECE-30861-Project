@@ -10,7 +10,7 @@ import threading
 import pytest
 from werkzeug.serving import make_server
 
-from tester import config, store
+from pod_system_tester import config, store
 
 
 @pytest.fixture(autouse=True)
@@ -39,5 +39,5 @@ def serve():
 
 @pytest.fixture
 def tester():
-    from tester.app import app
+    from pod_system_tester.app import app
     return app.test_client()

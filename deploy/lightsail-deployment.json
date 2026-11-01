@@ -1,0 +1,28 @@
+{
+  "serviceName": "watermarking-photos",
+  "containers": {
+    "web": {
+      "image": ":watermarking-photos.tester.2",
+      "ports": {
+        "8000": "HTTP"
+      },
+      "environment": {
+        "DATA_DIR": "/tmp/watermarking-project",
+        "TESTER_DB_PATH": "/tmp/tester_state.db",
+        "TESTER_ALLOWED_HOSTS": "watermarking-photos.yawvjzrj1m7q6.us-east-2.cs.amazonlightsail.com"
+      }
+    }
+  },
+  "publicEndpoint": {
+    "containerName": "web",
+    "containerPort": 8000,
+    "healthCheck": {
+      "healthyThreshold": 2,
+      "unhealthyThreshold": 3,
+      "timeoutSeconds": 5,
+      "intervalSeconds": 10,
+      "path": "/system/health",
+      "successCodes": "200"
+    }
+  }
+}

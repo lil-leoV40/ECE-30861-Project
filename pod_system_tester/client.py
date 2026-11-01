@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 
 import requests
 
-from tester import config
+from pod_system_tester import config
 
 
 class RunBudgetExceeded(Exception):
@@ -69,6 +69,9 @@ def validate_target_url(raw):
         return None, "target_url must be the base URL, without the /test suffix."
 
     host = parts.hostname.lower()
+    if host == "watermarking-photos.yawvjzrj1m7q6.us-east-2.cs.amazonlightsail.com":
+        if parts.scheme != "https" or parts.port not in (None, 443) or path not in ("", "/system"):
+            return None, "Use the approved HTTPS /system base URL for this host."
     if config.ALLOWED_HOSTS and host not in config.ALLOWED_HOSTS:
         return None, "target_url host is not in this tester's approved host list."
 

@@ -1,37 +1,118 @@
-# Live AWS photo-upload site
+# Live AWS application — deployment 5
 
-Public URL: https://watermarking-photos.yawvjzrj1m7q6.us-east-2.cs.amazonlightsail.com/
+Updated October 31, 2026 from the successful release evidence.
 
-Region: us-east-2. AWS CLI profile: aws-project.
-Lightsail service: watermarking-photos. Size: Micro (1 GB), one node.
-Active deployment: 2. Image: :watermarking-photos.web.1.
+## Release identity
 
-## What is hosted
+| Field | Value |
+|---|---|
+| Public site | https://watermarking-photos.yawvjzrj1m7q6.us-east-2.cs.amazonlightsail.com/ |
+| System base | https://watermarking-photos.yawvjzrj1m7q6.us-east-2.cs.amazonlightsail.com/system |
+| Tester base | https://watermarking-photos.yawvjzrj1m7q6.us-east-2.cs.amazonlightsail.com/tester |
+| Lightsail service / Region | `watermarking-photos` / `us-east-2` |
+| Profile / capacity | `aws-project` / Micro, one node |
+| Active deployment at verification | **5** |
+| Image | `:watermarking-photos.release.3` |
+| Source at build | `main`, `f34248c86fa66d23934713f7b0fca9914f3a2320` |
+| Release finished | October 31, 2026, 4:48:50 PM EDT (20:48:50 UTC) |
+| Previous deployment / image | 4 / `:watermarking-photos.tester.2` |
 
-Your original frontend design and visible WATERMARK photo algorithm, connected through a Flask API. PNG/JPEG upload, processing, preview and PNG download are available. Audio, video, detection and invisible watermarking are not available in this release. The original OneDrive files are unchanged.
+Documentation commits after this release do not change the identity of the built
+image. Recheck AWS before assuming deployment 5 remains current in the future.
 
-Browser → managed HTTPS endpoint → Gunicorn → Flask → Pillow. Both frontend and backend are hosted together; your Mac can be turned off without taking the hosted site down. Local changes do not automatically update the live version.
+## Delivered behavior and request flow
 
-## Costs and credits
+Browser → Lightsail HTTPS endpoint → Gunicorn → Flask API → background image
+processing / SQLite → result download. Detection calls the Flask endpoint directly
+and returns supported watermark information. Docker runs one non-root Gunicorn
+worker with eight request threads; the image executor processes one job at a time.
 
-Base service price verified with AWS: USD 10.00/month before credits, taxes and transfer overages. Estimated total compute for both one-off build jobs: USD 0.01 before credits. Actual billing and eligible-credit application are determined by AWS.
+PNG/JPEG machine-readable embedding replaces the earlier visible WATERMARK label.
+Embedding requires `ai_status` and 1–4 `ai_tools` selections; detection returns
+recorded AI status/tools, encoded payload and a bit-consistency confidence value.
+This confidence is not the probability an image is AI-generated. Missing supported
+watermark data does not prove absence of AI use. Audio/video and custom text payloads
+remain unsupported. Uniform/otherwise unsuitable images can fail output verification.
+The current API description is `project.yaml`; shared pod agreement on the survey
+schema must be confirmed separately.
 
-AWS confirmed FREE plan and USD 100 remaining credits before deployment; free-plan expiration: April 9, 2027. No paid-plan upgrade was made. Active eligible credits apply automatically. Check AWS Settings → Billing for remaining credits and eligibility.
+## Verified release evidence
 
-The two build projects, their IAM roles, temporary S3 buckets/source/log files, and the unused ECR image repository were removed. Lightsail now stores the image natively. External private-image-puller access is disabled; project security policies were not changed.
+Saved locally under `release-reports/20261031T204529-79aa94/`:
 
-## Verification
+- `release.json`: source commit, image, deployment version, timestamps and checks.
+- `local-container.log`: local image startup/access output.
+- `upload-output.log`: successful upload receipt.
+- `full-suite.json`: individual full-suite outcomes and coverage.
+- `full-suite-output.txt`: tester summary output.
 
-The public HTTPS health endpoint returned ok. A generated 1200×900 PNG was uploaded, its job completed, and a readable PNG was downloaded. Pixel comparison against the input independently confirmed image changes. See verification.json and live-verification.png.
+These ignored files are retained on the releasing machine, not automatically
+published to GitHub. Share a reviewed copy when evidence is needed.
 
-## Data limits
+All seven focused public checks passed: HTML, health JSON, PNG upload/process/
+download, JPEG upload/process/download, missing-file 400, unsupported-file 415,
+and unknown-job 404. Focused checks alone do not prove watermark recovery.
 
-PNG/JPEG only; request maximum 16,000,000 bytes, frontend file limit 15,500,000 bytes, image maximum 20 megapixels. Original uploads are deleted after processing. Results expire after one hour; cleanup runs on subsequent requests. Restart/redeployment may discard files. Anyone with a job link can access it until expiry. Do not upload sensitive photos. Keep one node unless file/job state is moved to shared storage.
+The informational full suite recorded **25 cases: 15 pass, 7 fail, 3 skip**:
 
-## Updating
+| Cases | Result / reason |
+|---|---|
+| T-04–T-06 | Fail: WAV/MP3/MP4 embedding returned 415 instead of 202. |
+| T-09–T-11 | Skip: dependent marked audio/video files were not produced. |
+| T-14–T-16 | Fail: audio/video detection returned 415 instead of 200. |
+| T-18 | Fail: 4/7 labeled files correct (57%), below the suite's 90% threshold; this includes unsupported media and is not an image-only accuracy estimate. |
+| Other 15 cases | Pass, including PNG/JPEG marked/unmarked detection and survey payload recovery. |
 
-Build a new image from this folder, upload it with Lightsail's native push-container-image workflow, and create a new deployment using deployment/lightsail-deployment.json with the new image reference. The new AWS experience's resource control policy blocked the initial external ECR puller, so use native Lightsail images for updates. The original project_mockup.yaml remains the full intended API contract; README.md describes this release's differences.
+This demonstrates the image detection fixtures, not arbitrary-image robustness or
+complete contract compliance. Component/system coverage records exercised scope,
+not passing functionality. Code line coverage remains unavailable with null counts.
+Cross-team setup at the podmate site last returned 404; bilateral testing remains
+unverified until correct system and tester base URLs are supplied.
 
-## Taking the demo offline
+## Limits, persistence, and access
 
-Ask Codex to delete Lightsail service watermarking-photos in us-east-2 when it is no longer needed. Deleting the service removes the public deployment and stops the ongoing service charge. Disabling a service is not the same as deleting it for billing purposes. This deployment was left online as requested.
+File limit: **100,000,000 bytes**, both embedding and detection. HTTP request limit:
+101,000,000 bytes to allow multipart overhead. Pixel cap: 20 megapixels. Five
+outstanding jobs; at most 100 job records. Image job/results expire after one hour;
+original uploads are deleted after processing and cleanup runs periodically.
+
+System SQLite/media default to `/tmp/watermarking-project`; tester SQLite defaults
+to `/tmp/tester_state.db` in Docker. Replacing the container may clear all of this.
+Tester report retention is not the one-hour image cleanup policy. No application
+login is required; anyone with a result link may retrieve it before expiry.
+
+Tester system-setup success requires 201 and matching session ID. Concurrent or
+repeated tester runs return 409. Maximum registered times: tester setup 30 seconds,
+run 300 seconds (internal budget 240), system setup 5 seconds. Targets must be in
+the live `TESTER_ALLOWED_HOSTS` setting. The script preserves that setting; inspect
+current configuration before changing approved targets.
+
+## Releases and recovery
+
+Follow `scripts/RELEASING.md`; deploy from a reviewed clean checkout. The script
+builds Linux/amd64, tests a temporary local container, uploads using short-lived
+credentials, preserves live configuration, waits for the specific deployment, and
+validates its public URL. It collects the wider suite separately.
+
+The Dockerfiles normalize application read permissions before switching to appuser.
+The script handles Docker Desktop's active endpoint, login-profile compatibility,
+and JSON/text upload receipts. It saves local container logs and upload output.
+
+A failure after submission does not guarantee AWS stopped deploying; inspect state
+before retrying. No automatic rollback occurs. A previous image/configuration may
+be redeployed deliberately, but doing so does not restore lost data. This release
+keeps one Micro node running; no capacity or paid-plan upgrade was requested.
+
+## Costs and cleanup
+
+The previously verified base price is USD 10/month for one Micro node before
+credits, taxes and transfer overages; check current AWS pricing/billing for charges.
+Before this release, AWS reported an ACTIVE FREE plan with USD 95.17 credits and
+expiration April 9, 2027. That is a historical observation, not a live balance.
+Check AWS Settings → Billing for current spend, credit eligibility and spend limits.
+
+Old uploaded images/local builds can be reviewed and cleaned up separately; the
+workflow does not delete them. Keep the service while teammates/graders need it.
+Deleting the service stops its ongoing service charges; disabling it does not.
+Deleting hosting and temporary data is a separate team decision, not an automatic
+part of release. No cleanup was performed by this documentation update.

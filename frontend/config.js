@@ -1,2 +1,2 @@
-// Backend address for local development. Update when deploying the frontend.
-export const API_BASE_URL = "http://localhost:8000";
+// Frontend and backend share one host in local and AWS deployments.
+export const API_BASE_URL = window.location.origin;

@@ -1,4 +1,7 @@
+import os
+import wave
 from pathlib import Path
+from werkzeug.exceptions import TooManyRequests
 from flask import (
     Flask, request,
     send_from_directory, jsonify
@@ -12,7 +15,6 @@ from threading import Event, Thread
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, UnidentifiedImageError
 
-from img_upload_web.watermark import embed_watermark
 from img_upload_web.job_store import (
     init_db,
     insert_job,
@@ -29,9 +31,15 @@ from img_upload_web.job_store import (
 import sqlite3
 import json  # === NEW (cross-team testing): store setup data as text ===
 
+# NEW
+from img_upload_web.machine_readable import PayloadCodec, WatermarkService
+from img_upload_web.audio_watermark import validate_wav, embed_audio, detect_audio
+# TILL HERE
+
 
 # Set up folders for original and processed images
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(os.environ.get("DATA_DIR", "/tmp/watermarking-project"))
+BASE_DIR.mkdir(parents=True, exist_ok=True)
 UPLOAD_FOLDER = BASE_DIR / "uploads"
 OUTPUT_FOLDER = BASE_DIR / "outputs"
 
@@ -40,12 +48,15 @@ UPLOAD_FOLDER.mkdir(exist_ok=True)
 OUTPUT_FOLDER.mkdir(exist_ok=True)
 
 # Define allowed image extensions
-ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg'}
+IMAGE_EXTENSIONS = {'png', 'jpg', 'jpeg'}
+ALLOWED_EXTENSIONS = IMAGE_EXTENSIONS | {'wav'}
 
-# Configure the app: 100 MB per file, 101 MB per request
+# 100 MB per file; reserve 1 MB of request overhead for multipart fields.
 app = Flask(__name__)
 CORS(app, resources={
-    r"/watermark-jobs.*": {
+    # NEW
+    r"/(watermark-jobs.*|detect)": {
+    # TILL HERE
         "origins": [
             "http://127.0.0.1:5500",
             "http://localhost:5500"
@@ -55,12 +66,12 @@ CORS(app, resources={
 })
 
 app.config['UPLOAD_FOLDER'] = str(UPLOAD_FOLDER)
-MAX_FILE_SIZE = 100 * 1000 * 1000
-app.config['MAX_CONTENT_LENGTH'] = MAX_FILE_SIZE + 1_000_000
+MAX_FILE_SIZE = 100_000_000
+app.config['MAX_CONTENT_LENGTH'] = 101_000_000
 
-# Keep finished job records and results for 90 days
-JOB_RETENTION_DAYS = 90
-CLEANUP_INTERVAL_SECONDS = 24 * 60 * 60
+# Keep finished job records and results for one hour
+JOB_RETENTION_DAYS = 1 / 24
+CLEANUP_INTERVAL_SECONDS = 60
 cleanup_stop = Event()
 
 # Create the database and table
@@ -85,6 +96,8 @@ def validate_image(file):
     try:
         with Image.open(file.stream) as image:
             actual_format = image.format
+            if image.width * image.height > 20_000_000:
+                raise ValueError("Maximum image size is 20 megapixels.")
             image.verify()
     finally:
         file.stream.seek(0)
@@ -95,6 +108,13 @@ def validate_image(file):
     if actual_format != expected_format:
         raise ValueError("The image format does not match its extension.")
         
+def validate_media(file):
+    if file.filename.rsplit('.', 1)[-1].lower() == 'wav':
+        validate_wav(file.stream)
+    else:
+        validate_image(file)
+
+
 # Check whether the backend is running
 @app.route('/health', methods=['GET'])
 def health():
@@ -225,10 +245,16 @@ def mark_job_failed_safely(job_id, message):
         )
 
 # Process a saved image in the background
-def process_image_job(job_id, input_path, output_path):
+def process_image_job(job_id, input_path, output_path, ai_status=None, ai_codes=None):
     try:
         update_job_status(job_id, "processing")
-        embed_watermark(input_path, output_path)
+        # NEW
+        if input_path.suffix.lower() == '.wav':
+            embed_audio(input_path, output_path)
+        else:
+            service = WatermarkService()
+            service.generate(input_path, output_path, ai_status, ai_codes)
+        # TILL HERE
         update_job_status(job_id, "completed")
 
     except sqlite3.Error:
@@ -252,14 +278,15 @@ def process_image_job(job_id, input_path, output_path):
         remove_file_safely(output_path)
         mark_job_failed_safely(
             job_id,
-            "Could not process the image."
+            "Could not process and verify the uploaded media."
         )
 
     finally:
         remove_file_safely(input_path)
 
 # Save the upload and queue a watermarking job
-def create_image_job(file):
+# def create_image_job(file):
+def create_image_job(file, ai_status=None, ai_codes=None):
     job_id = str(uuid4())
     filename = secure_filename(file.filename)
     extension = file.filename.rsplit('.', 1)[1].lower()
@@ -271,7 +298,7 @@ def create_image_job(file):
     job = {
         "id": job_id,
         "status": "queued",
-        "mediaKind": "image",
+        "mediaKind": "audio" if extension == 'wav' else "image",
         "createdAt": datetime.now(timezone.utc).isoformat()
     }
 
@@ -283,8 +310,16 @@ def create_image_job(file):
         raise
 
     try:
+        # executor.submit(
+        #     process_image_job, job_id, input_path, output_path
+        # )
         executor.submit(
-            process_image_job, job_id, input_path, output_path
+            process_image_job,
+            job_id,
+            input_path,
+            output_path,
+            ai_status,
+            ai_codes,
         )
     except Exception:
         app.logger.exception(
@@ -308,11 +343,8 @@ def create_watermark_job():
 
     payload = request.form.get("payload")
 
-    if payload is not None and len(payload) > 64:
-        return jsonify({
-            "code": "bad_request",
-            "message": "Payload must be 64 characters or fewer."
-        }), 400
+    survey_status = request.form.get("ai_status")
+    survey_tools = request.form.getlist("ai_tools")
 
     if file is None or not file.filename:
         return jsonify({
@@ -331,28 +363,47 @@ def create_watermark_job():
     if file_size > MAX_FILE_SIZE:
         return jsonify({
             "code": "payload_too_large",
-            "message": "The file exceeds the 100 MB limit."
+            "message": "The file exceeds the 100 MB file limit."
         }), 413
 
     if not allowed_file(file.filename):
         return jsonify({
             "code": "unsupported_media_type",
-            "message": "Only PNG and JPEG images are supported."
+            "message": "Supported files are PNG, JPEG, and PCM WAV."
         }), 415
 
     try:
-        validate_image(file)
-    except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
+        validate_media(file)
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError, wave.Error, EOFError, Image.DecompressionBombError) as error:
         return jsonify({
             "code": "bad_request",
-            "message": "Upload a valid PNG or JPEG image matching its extension."
+            "message": str(error) if file.filename.lower().endswith('.wav') else "Upload a valid PNG or JPEG image matching its extension."
         }), 400
 
+    # NEW
+    if payload is not None:
+        return jsonify(code="bad_request", message="Custom text payload is not supported."), 400
+    survey_codes = None
+    if not file.filename.lower().endswith('.wav'):
+        codec = PayloadCodec()
+        if survey_status not in codec.AI_STATUSES:
+            return jsonify(code="bad_request", message="Select generated, edited, or both."), 400
+        try:
+            survey_codes = codec.AI_NAMES_strs2codes(survey_tools)
+        except ValueError as error:
+            return jsonify(code="bad_request", message=str(error)), 400
+    # TILL HERE
+
     try:
-        job = create_image_job(file)
+        # job = create_image_job(file)
+        job = create_image_job(file, survey_status, survey_codes)
+
 
     except sqlite3.Error:
         return database_error_response()
+
+    except TooManyRequests:
+        return jsonify(code="service_busy", message="Upload service is busy. Try again later."), 429
 
     except Exception:
         app.logger.exception("Could not create watermarking job")
@@ -364,6 +415,41 @@ def create_watermark_job():
     return jsonify(job), 202, {
         "Location": f"/watermark-jobs/{job['id']}"
     }
+
+
+# NEW
+@app.route('/detect', methods=['POST'])
+def detect_watermark():
+    file = request.files.get('file')
+    if file is None or not file.filename:
+        return jsonify(code="bad_request", message="Select a file."), 400
+    file_size = get_file_size(file)
+    if file_size == 0:
+        return jsonify(code="bad_request", message="The uploaded file is empty."), 400
+    if file_size > MAX_FILE_SIZE:
+        return jsonify(code="payload_too_large", message="The file exceeds the 100 MB limit."), 413
+    if not allowed_file(file.filename):
+        return jsonify(code="unsupported_media_type", message="Supported files are PNG, JPEG, and PCM WAV."), 415
+    try:
+        validate_media(file)
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError, wave.Error, EOFError, Image.DecompressionBombError) as error:
+        message = str(error) if file.filename.lower().endswith('.wav') else "Upload a valid PNG or JPEG image matching its extension."
+        return jsonify(code="bad_request", message=message), 400
+
+    input_path = UPLOAD_FOLDER / f"detect_{uuid4().hex}_{secure_filename(file.filename)}"
+    try:
+        file.save(input_path)
+        result = (detect_audio(input_path) if input_path.suffix.lower() == '.wav'
+                  else WatermarkService().detect(input_path))
+        return jsonify(result), 200
+    except ValueError as error:
+        return jsonify(code="bad_request", message=str(error)), 400
+    except Exception:
+        app.logger.exception("Watermark detection failed")
+        return jsonify(code="processing_failed", message="Could not detect the watermark."), 500
+    finally:
+        remove_file_safely(input_path)
+# TILL HERE
 
 
 # Return the current job status
@@ -475,7 +561,7 @@ def cleanup_expired_jobs():
     return deleted_count
 
 
-# Clean up at startup and once every 24 hours
+# Clean up at startup and once every minute
 def run_cleanup_loop():
     while not cleanup_stop.is_set():
         try:
@@ -514,3 +600,36 @@ if __name__ == "__main__":
     finally:
         cleanup_stop.set()
         cleanup_thread.join(timeout=5)
+# Hosted frontend remains at the root of the public site.
+FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
+@app.get("/")
+def frontend_index():
+    return send_from_directory(FRONTEND, "index.html")
+@app.get("/<name>")
+def frontend_asset(name):
+    if name not in {"app.js", "api.js", "config.js", "styles.css"}:
+        return jsonify(code="not_found", message="Not found."), 404
+    return send_from_directory(FRONTEND, name)
+@app.after_request
+def hosted_headers(response):
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+# Gunicorn imports this module; __main__ initialization would never run there.
+if __name__ != "__main__":
+    fail_interrupted_jobs()
+    Thread(target=run_cleanup_loop, daemon=True).start()
+
+# Bound the hosted upload queue and temporary storage.
+from threading import Lock
+from img_upload_web.job_store import hosted_capacity_reached
+hosted_upload_lock = Lock()
+original_create_image_job = create_image_job
+
+def create_image_job(file, ai_status=None, ai_codes=None):
+    with hosted_upload_lock:
+        cleanup_expired_jobs()
+        if hosted_capacity_reached():
+            raise TooManyRequests('Upload service is busy. Try again later.')
+        return original_create_image_job(file, ai_status, ai_codes)

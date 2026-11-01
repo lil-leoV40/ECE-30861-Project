@@ -24,9 +24,9 @@ import uuid
 import requests
 from flask import Flask, jsonify, request
 
-from tester import config, store
-from tester.client import validate_target_url
-from tester.suite import PLANNED_IDS, compute_coverage, make_report, run_suite
+from pod_system_tester import config, store
+from pod_system_tester.client import validate_target_url
+from pod_system_tester.suite import PLANNED_IDS, compute_coverage, make_report, run_suite
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 64 * 1024   # tester requests are tiny JSON bodies
@@ -100,15 +100,14 @@ def test_setup():
         log.info("setup FAILED target=%s status=%s", target_url, resp.status_code)
         return error(resp.status_code, message, source)
 
-    # DECISION: the spec says 201, but we also accept 200 as "ready" so that a
-    # small status-code slip in another team's system does not block testing.
+    # A setup succeeds only with the contract-required 201 and matching session ID.
     try:
         returned = resp.json().get("session_id")
     except (ValueError, AttributeError):
         returned = None
-    if resp.status_code not in (200, 201) or returned != session_id:
-        return error(500, f"System setup answered HTTP {resp.status_code} without returning "
-                          "the same session_id, so the session is not ready.", "system")
+    if resp.status_code != 201 or returned != session_id:
+        return error(500, f"System setup answered HTTP {resp.status_code}; expected HTTP 201 "
+                          "with the same session_id, so the session is not ready.", "system")
 
     try:
         store.create_session(session_id, target_url)
@@ -243,3 +242,21 @@ def crashed(_e):
 if __name__ == "__main__":
     # threaded=True matters: while /test/run is busy, /test/report must still answer.
     app.run(host="127.0.0.1", port=8001, threaded=True)
+
+# Leave spare threads for system calls while a public test run is active.
+from threading import Lock
+from flask import g
+hosted_run_lock = Lock()
+
+@app.before_request
+def limit_hosted_runs():
+    if request.path == '/test/run' and request.method == 'POST':
+        if not hosted_run_lock.acquire(blocking=False):
+            return error(409, 'Another test run is in progress. Try again later.')
+        g.hosted_run_lock_held = True
+
+@app.teardown_request
+def release_hosted_run_lock(_error):
+    if getattr(g, 'hosted_run_lock_held', False):
+        g.hosted_run_lock_held = False
+        hosted_run_lock.release()
