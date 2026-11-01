@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: AI Media Watermarking API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Embeds invisible watermarks into AI-generated images, audio, and video,
     and detects those watermarks later.
