@@ -122,7 +122,7 @@ runs and repeated runs of a consumed session return HTTP 409.
 ## Test, validate, and release
 
 ```text
-python -m pytest tests tester/selftest -q
+python -m pytest group5_tests pod_system_tester/selftest -q
 python -m unittest discover -s scripts/tests -v
 python -m unittest -v test_hosted_integration.py
 ```
@@ -132,13 +132,13 @@ During deployment 5 preparation, local checks passed: 40 tester self-tests,
 historical results, not verification of the current audio changes. The tests were
 exercised locally, not as a configured GitHub CI job.
 
-The audio changes add 18 local test cases in `tests/test_audio_watermark.py`.
-After the audio test file was moved from `tester/selftest/` to `tests/` and its
+The audio changes add 18 local test cases in `group5_tests/test_audio_watermark.py`.
+After the audio test file was moved from `pod_system_tester/selftest/` to `group5_tests/` and its
 parameterized cases were given readable names, the developer reran the combined
 suite and reported all 58 local application and tester checks passing.
 
 These local checks are separate from the 25-test service suite. Use
-`python -m tester.run_remote --tester <tester-base-url> --target <system-base-url>`
+`python -m pod_system_tester.run_remote --tester <tester-base-url> --target <system-base-url>`
 to test a running service and save its report. Deployed-system results must come
 from a run against the deployed system URL.
 
@@ -148,4 +148,4 @@ AWS login, read-only inspection, validation, and an explicitly approved deployme
 Git commits/pushes alone do not update AWS. Deploy only when new work is ready.
 
 See [hosting details and evidence](hostingInfo.md),
-[registry values](deploy/ENDPOINT_REGISTRY.md), and [tester guide](tester/README.md).
+[registry values](deploy/ENDPOINT_REGISTRY.md), and [tester guide](pod_system_tester/README.md).

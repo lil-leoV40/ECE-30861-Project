@@ -70,17 +70,17 @@ Run these from the project folder (the one containing `wsgi.py`).
 python -m pip install -r requirements.txt -r requirements-dev.txt
 
 # 2. Run the local application and tester checks.
-python -m pytest tests tester/selftest -v
+python -m pytest group5_tests pod_system_tester/selftest -v
 
 # Optional: run only the audio checks.
-python -m pytest tests/test_audio_watermark.py -v
+python -m pytest group5_tests/test_audio_watermark.py -v
 
 # 3. Start our system + tester together. Leave this window open.
 python wsgi.py
 #    -> system at http://127.0.0.1:8080/system , tester at http://127.0.0.1:8080/tester
 
 # 4. In a SECOND PowerShell window (activate .myEnv again), act like a grader:
-python -m tester.run_remote --tester http://127.0.0.1:8080/tester --target http://127.0.0.1:8080/system
+python -m pod_system_tester.run_remote --tester http://127.0.0.1:8080/tester --target http://127.0.0.1:8080/system
 ```
 
 Step 4 prints one line per test and saves `report_<session id>.json`.

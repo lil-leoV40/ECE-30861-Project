@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: AI Media Watermarking API
-  version: 0.2.0
+  version: 0.2.1
   description: |
     Embeds invisible watermarks into AI-generated images, audio, and video,
     and detects those watermarks later.
@@ -218,6 +218,7 @@ paths:
                           basis: {type: string, minLength: 1}
         '400': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
+
 components:
   parameters:
     JobId:
@@ -272,11 +273,11 @@ components:
           type: string
           format: date-time
         resultUrl:
-          type: [string, null]
+          type: [string, 'null']
           description: Present only when status is completed
           example: /watermark-jobs/3f2a9c1e-7b4d-4e8a-9f10-2c5d6e7f8a9b/result
         error:
-          type: [string, null]
+          type: [string, 'null']
           description: Present only when status is failed
 
     DetectionResult:
@@ -294,7 +295,7 @@ components:
         mediaKind:
           $ref: '#/components/schemas/MediaKind'
         payload:
-          type: [string, null]
+          type: [string, 'null']
           # This section was modified for this branch's custom payload format.
           description: Lowercase hex of 14 bytes; status (1), count (1), four AI codes (4), CRC32 (4), Reed-Solomon parity (4). Codes are unknown=0, openai=1, midjourney=2, stable_diffusion=3, flux=4, firefly=5, google=6, other=254. Unused slots are zero; absent if not detected.
           pattern: '^[0-9a-f]{28}$'

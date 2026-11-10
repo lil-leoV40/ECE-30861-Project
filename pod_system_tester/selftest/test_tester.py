@@ -237,7 +237,7 @@ def test_setup_requires_exact_201(tester, serve, setup_status):
 def test_concurrent_run_conflict_does_not_consume_ready_session(tester, monkeypatch):
     import importlib
     import threading
-    module = importlib.import_module("tester.app")
+    module = importlib.import_module("pod_system_tester.app")
     entered = threading.Event()
     finish = threading.Event()
     responses = []
