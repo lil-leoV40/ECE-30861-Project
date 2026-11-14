@@ -8,9 +8,9 @@ application.py
 tester/selftest
 **/*.db-*
 report_*.json
-img_upload_web/*.png
-img_upload_web/*.jpg
-img_upload_web/*.jpeg
+watermark_service/*.png
+watermark_service/*.jpg
+watermark_service/*.jpeg
 .myEnv
 .venv
 

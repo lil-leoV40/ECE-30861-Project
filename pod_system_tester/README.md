@@ -6,8 +6,9 @@ Creation requests send ai_status and repeated ai_tools values. T-17 checks the
 14-byte survey-derived payload as lowercase hex, not arbitrary text. T-22 checks
 more than four AI tools. This branch is not a drop-in tester for the original
 pod text-payload contract. Test survey values are synthetic, not origin claims.
-Audio/video tests remain in the full suite and will report unsupported features;
-a full-suite accuracy score is not an image-only accuracy measurement.
+Audio/video tests remain in the full suite. The current audiowmark implementation
+supports WAV/MP3, but the short audio fixtures may fail verification; video remains
+unsupported. A full-suite accuracy score is not an image-only accuracy measurement.
 Use Python 3.12 for the locally verified environment; a virtual environment does
 not bypass Windows Application Control. Install requirements.txt and, for
 self-tests, requirements-dev.txt. Other platforms/policy configurations are unverified.
@@ -55,7 +56,6 @@ Our own system and our tester run in **one** server: the system at `/system`
 | `report_check.py` | Checks that any report (ours or another team's) is well formed |
 | `run_remote.py` | Does what a grader does: setup â†’ run â†’ report, from the command line |
 | `selftest/` | Local checks for the tester and its integration with our system |
-| `../tests/test_audio_watermark.py` | Local WAV watermarking and audio API regression tests |
 | `openapi/` | OpenAPI descriptions of the tester and of our system's test endpoints |
 | `../wsgi.py` | Starts the system and tester together |
 | `../deploy/Dockerfile` | Example container image for AWS Lightsail |
@@ -69,41 +69,38 @@ Run these from the project folder (the one containing `wsgi.py`).
 .\.myEnv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt -r requirements-dev.txt
 
-# 2. Run the local application and tester checks.
-python -m pytest tests tester/selftest -v
-
-# Optional: run only the audio checks.
-python -m pytest tests/test_audio_watermark.py -v
+# 2. Run the tester's self-tests.
+python -m pytest pod_system_tester/selftest -v
 
 # 3. Start our system + tester together. Leave this window open.
 python wsgi.py
 #    -> system at http://127.0.0.1:8080/system , tester at http://127.0.0.1:8080/tester
 
 # 4. In a SECOND PowerShell window (activate .myEnv again), act like a grader:
-python -m tester.run_remote --tester http://127.0.0.1:8080/tester --target http://127.0.0.1:8080/system
+python -m pod_system_tester.run_remote --tester http://127.0.0.1:8080/tester --target http://127.0.0.1:8080/system
 ```
 
 Step 4 prints one line per test and saves `report_<session id>.json`.
 
 To see what a *fully passing* report looks like, start the mock system in a
-third window with `python -m tester.mock_system` and use
-`--target http://127.0.0.1:8002`. Try `python -m tester.mock_system broken`
+third window with `python -m pod_system_tester.mock_system` and use
+`--target http://127.0.0.1:8002`. Try `python -m pod_system_tester.mock_system broken`
 to see fails and errors.
 
 ## Local checks versus service tests
 
-The pytest checks above run locally. They include tester checks and
-application regression tests, including WAV embedding, detection,
-validation, and blocking downloads after processing failure.
+The pytest checks above test the tester and its integration with our application.
+The application integration check requires the external audio tools as well as
+the Python dependencies. Application test setup, audio test coverage, and Docker
+commands are documented in [group5_tests/README.md](../group5_tests/README.md).
 
 The service suite in `suite.py` remains 25 tests, T-01 through T-25.
 `run_remote.py` runs that suite against the selected service and saves
 `report_<session id>.json`. The additional local audio tests are not included
 in that report.
 
-Local audio tests do not establish inaudibility or representative
-real-world detection accuracy. Run the service suite against the deployed
-URL when reporting deployed-system results.
+Run the service suite against the deployed URL when reporting deployed-system
+results.
 
 ## What the service tests check
 

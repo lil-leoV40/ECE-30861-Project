@@ -8,12 +8,12 @@
 </head>
 <body>
   <main>
-    <h1>AI Media Watermarking</h1><p><strong>Image and WAV watermarking</strong></p>
-    <p>Upload an image or WAV recording to embed or detect a watermark.</p>
+    <h1>AI Media Watermarking</h1><p><strong>Image and audio watermarking</strong></p>
+    <p>Upload an image or audio recording to embed or detect a watermark.</p>
     <form id="watermark-form">
       <label for="media-file">Media file</label>
-      <input id="media-file" type="file" accept=".png,.jpg,.jpeg,.wav" aria-describedby="file-help file-details error" required>
-      <small id="file-help">PNG, JPEG, or 16-bit PCM WAV. Maximum file size: 100 MB. Images must not exceed 20 megapixels. Output keeps the input format.</small>
+      <input id="media-file" type="file" accept=".png,.jpg,.jpeg,.wav,.mp3" aria-describedby="file-help file-details error" required>
+      <small id="file-help">PNG, JPEG, PCM WAV, or MP3. Maximum file size: 100 MB. Images must not exceed 20 megapixels. Audio must be mono or stereo. Very short or silent recordings may fail watermarking.</small>
       <p id="file-details">No file selected.</p>
       <label for="operation">Operation</label>
       <select id="operation">

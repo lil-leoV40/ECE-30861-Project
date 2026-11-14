@@ -6,7 +6,7 @@ Setup
 
 Run from the project root
 - Backend:
-  python -m img_upload_web.main
+  python -m watermark_service.main
 - Frontend:
   python -m http.server 5500 --bind 127.0.0.1 --directory frontend
 - Open http://127.0.0.1:5500
