@@ -191,7 +191,7 @@ def validate(base, report, job_timeout=90):
 
     def image_flow(fmt, ext):
         photo = io.BytesIO()
-        with Image.open(ROOT / 'tester' / 'fixtures' / ('sample.' + ext)) as fixture:
+        with Image.open(ROOT / 'pod_system_tester' / 'fixtures' / ('sample.' + ext)) as fixture:
             original = fixture.convert('RGB')
         original.save(photo, format=fmt)
         job = request('POST', '/system/watermark-jobs', 202,
@@ -234,7 +234,7 @@ def full_suite(base, directory, report):
     # results informational and count outcomes explicitly instead of trusting its exit code.
     directory.mkdir(parents=True, exist_ok=True)
     try:
-        output = command([sys.executable, '-m', 'tester.run_remote', '--tester', base + '/tester',
+        output = command([sys.executable, '-m', 'pod_system_tester.run_remote', '--tester', base + '/tester',
                           '--target', base + '/system'], cwd=ROOT, timeout=720)
         (directory / 'full-suite-output.txt').write_text(output)
         # run_remote writes its report into cwd. Read the path it reports, then copy it.

@@ -8,9 +8,9 @@ from collections import Counter
 
 import pytest
 
-from tester import client, config, store, suite
-from tester.mock_system import create_mock_app
-from tester.report_check import problems_in
+from pod_system_tester import client, config, store, suite
+from pod_system_tester.mock_system import create_mock_app
+from pod_system_tester.report_check import problems_in
 
 
 def setup_and_run(tester, target_url):
@@ -237,7 +237,7 @@ def test_setup_requires_exact_201(tester, serve, setup_status):
 def test_concurrent_run_conflict_does_not_consume_ready_session(tester, monkeypatch):
     import importlib
     import threading
-    module = importlib.import_module("tester.app")
+    module = importlib.import_module("pod_system_tester.app")
     entered = threading.Event()
     finish = threading.Event()
     responses = []

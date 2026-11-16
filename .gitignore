@@ -1,8 +1,8 @@
-/img_upload_web/uploads/
-/img_upload_web/outputs/
+/watermark_service/uploads/
+/watermark_service/outputs/
 
-/img_upload_web/jobs.db
-/img_upload_web/jobs.db-*
+/watermark_service/jobs.db
+/watermark_service/jobs.db-*
 
 __pycache__/
 *.pyc
@@ -12,7 +12,8 @@ check_venv.ps1
 
 # claude's edits
 # NEW (tester): tester session database and reports saved by run_remote
-/tester/tester_state.db
+/pod_system_tester/tester_state.db
+/pod_system_tester/tester_state.db-*
 report_*.json
 
 # Local environments and release evidence

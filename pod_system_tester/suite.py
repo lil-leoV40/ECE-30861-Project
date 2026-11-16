@@ -36,8 +36,8 @@ import uuid
 
 import requests
 
-from tester import config
-from tester.client import RunBudgetExceeded, TargetClient
+from pod_system_tester import config
+from pod_system_tester.client import RunBudgetExceeded, TargetClient
 
 
 # ---------------------------------------------------------------------------

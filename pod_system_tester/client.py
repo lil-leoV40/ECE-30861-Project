@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 
 import requests
 
-from tester import config
+from pod_system_tester import config
 
 
 class RunBudgetExceeded(Exception):

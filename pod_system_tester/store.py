@@ -22,7 +22,7 @@ import sqlite3
 import time
 from contextlib import closing
 
-from tester import config
+from pod_system_tester import config
 
 
 def _connect():

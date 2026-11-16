@@ -20,7 +20,7 @@ import time
 
 import requests
 
-from tester.report_check import problems_in
+from pod_system_tester.report_check import problems_in
 
 
 def main():

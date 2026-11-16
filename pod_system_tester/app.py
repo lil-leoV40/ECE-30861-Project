@@ -24,9 +24,9 @@ import uuid
 import requests
 from flask import Flask, jsonify, request
 
-from tester import config, store
-from tester.client import validate_target_url
-from tester.suite import PLANNED_IDS, compute_coverage, make_report, run_suite
+from pod_system_tester import config, store
+from pod_system_tester.client import validate_target_url
+from pod_system_tester.suite import PLANNED_IDS, compute_coverage, make_report, run_suite
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 64 * 1024   # tester requests are tiny JSON bodies

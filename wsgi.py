@@ -27,8 +27,8 @@ Why those flags:
 
 from werkzeug.middleware.dispatcher import DispatcherMiddleware
 
-from img_upload_web.main import app as system_app
-from tester.app import app as tester_app
+from watermark_service.main import app as system_app
+from pod_system_tester.app import app as tester_app
 
 application = DispatcherMiddleware(system_app, {
     "/system": system_app,

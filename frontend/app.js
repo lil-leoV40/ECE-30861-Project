@@ -11,7 +11,7 @@ const errorBox = $('#error');
 const results = $('#results');
 const download = $('#download-link');
 const detection = $('#detection-results');
-const extensions = new Set(['png', 'jpg', 'jpeg', 'wav']);
+const extensions = new Set(['png', 'jpg', 'jpeg', 'wav', 'mp3']);
 let downloadUrl = null;
 
 function clearResults() {
@@ -37,7 +37,7 @@ function showError(message) {
 function validateFile(file) {
   if (!file) throw new Error('Select a file first.');
   if (!extensions.has(file.name.split('.').pop().toLowerCase())) {
-    throw new Error('Unsupported file type. Choose PNG, JPEG, or a supported PCM WAV file.');
+    throw new Error('Unsupported file type. Choose PNG, JPEG, WAV, or MP3.');
   }
   if (!file.size) throw new Error('The selected file is empty.');
   if (file.size > 100_000_000) throw new Error('The selected file exceeds the 100 MB upload limit.');
@@ -72,7 +72,9 @@ function showDetection(result) {
     throw new Error('Could not read the detection results.');
   }
   addResult('Watermark detected', result.detected ? 'Yes' : 'No');
-  addResult(result.mediaKind === 'audio' ? 'Watermark coverage' : 'Watermark signal consistency', `${(result.confidence * 100).toFixed(1)}%`);
+  if (result.mediaKind !== 'audio') {
+    addResult('Watermark signal consistency', `${(result.confidence * 100).toFixed(1)}%`);
+  }
   addResult('Media type', result.mediaKind);
   if (typeof result.message === 'string') addResult('Details', result.message);
   if (result.detected) {
@@ -123,7 +125,7 @@ fileInput.addEventListener('change', () => {
 });
 
 function isAudioFile(file) {
-  return file?.name.toLowerCase().endsWith('.wav') ?? false;
+  return /\.(wav|mp3)$/i.test(file?.name ?? '');
 }
 
 function updateSurvey() {
