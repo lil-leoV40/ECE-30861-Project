@@ -165,3 +165,7 @@ Git commits/pushes alone do not update AWS. Deploy only when new work is ready.
 
 See [hosting details and evidence](hostingInfo.md),
 [registry values](deploy/ENDPOINT_REGISTRY.md), and [tester guide](pod_system_tester/README.md).
+
+## MP4 development prototype
+
+Local MP4 upload, picture/audio watermarking, detection and playback are implemented on `feature/watermark`. See [VIDEO_WATERMARKING.md](watermark_service/VIDEO_WATERMARKING.md) for limits, verification rules and known limitations. This is not yet deployed or evidence of complete shared-scope compliance.

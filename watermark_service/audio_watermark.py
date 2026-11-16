@@ -128,8 +128,9 @@ def validate_audio_upload(file):
         file.stream.seek(0)
 
 
-def find_message(wav_path, report_path):
-    run_command(["audiowmark", "get", "--json", str(report_path), str(wav_path)])
+def find_message(wav_path, report_path, *, command_runner=None):
+    command_runner = command_runner or run_command
+    command_runner(["audiowmark", "get", "--json", str(report_path), str(wav_path)])
     if report_path.stat().st_size > MAX_REPORT_BYTES:
         raise AudioProcessingError("Audio detector returned an oversized report.")
     try:
