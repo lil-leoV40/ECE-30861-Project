@@ -412,8 +412,8 @@ checks alone do not prove watermark correctness or robustness on arbitrary image
 ## Container startup troubleshooting
 
 A host file may have owner-only permissions, especially in a synced folder. Git's
-`core.fileMode=false` does not change filesystem permissions. Both Dockerfiles
-normalize application directories to 755 and files to 644 before switching to the
+`core.fileMode=false` does not change filesystem permissions. The root Dockerfile
+normalizes application directories to 755 and files to 644 before switching to the
 non-root appuser. Avoid running the application as root to bypass read failures.
 
 Deployment saves `local-container.log` (last 200 lines of stdout and stderr) before

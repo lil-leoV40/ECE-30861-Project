@@ -96,7 +96,7 @@ The frontend uses plain HTML/CSS/JavaScript, without npm dependencies. It valida
 file type/size before upload; the Flask backend validates independently. The backend
 uses a single-image executor, SQLite job tracking and temporary media storage.
 Gunicorn in Docker uses one non-root worker, eight threads and a 600-second timeout.
-The root and `deploy/` Dockerfiles describe the same application.
+The root Dockerfile is the single build definition for the application. 
 
 ## Limits and state
 

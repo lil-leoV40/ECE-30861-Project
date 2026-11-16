@@ -58,7 +58,7 @@ Our own system and our tester run in **one** server: the system at `/system`
 | `../tests/test_audio_watermark.py` | Local WAV watermarking and audio API regression tests |
 | `openapi/` | OpenAPI descriptions of the tester and of our system's test endpoints |
 | `../wsgi.py` | Starts the system and tester together |
-| `../deploy/Dockerfile` | Example container image for AWS Lightsail |
+| `../Dockerfile` | application's container build definition |
 
 ## Try it on your computer (Windows PowerShell)
 
