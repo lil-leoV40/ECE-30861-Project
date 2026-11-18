@@ -1,0 +1,36 @@
+{
+  "detected": true,
+  "message": "A supported watermark passed ECC, CRC and field validation.",
+  "decoded": {
+    "ai_status": 3,
+    "ai_count": 2,
+    "ai_codes": [
+      1,
+      2
+    ]
+  },
+  "ai_status": "both",
+  "ai_tools": [
+    "openai",
+    "midjourney"
+  ],
+  "payload_decimal": [
+    3,
+    2,
+    1,
+    2,
+    0,
+    0,
+    246,
+    174,
+    51,
+    102,
+    223,
+    73,
+    194,
+    91
+  ],
+  "payload_hex": "030201020000f6ae3366df49c25b",
+  "payload_bytes": 14,
+  "payload_bits": 112
+}
