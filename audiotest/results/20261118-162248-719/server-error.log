@@ -1,0 +1,11 @@
+[2026-11-18 21:22:54 +0000] [1] [INFO] Starting gunicorn 26.2.0
+[2026-11-18 21:22:54 +0000] [1] [INFO] Listening at: http://0.0.0.0:8000 (1)
+[2026-11-18 21:22:54 +0000] [1] [INFO] Using worker: gthread
+[2026-11-18 21:22:54 +0000] [7] [INFO] Booting worker with pid: 7
+[2026-11-18 21:23:59,052] INFO in main: Deleted 0 expired jobs.
+2026-11-18 21:23:59,052 INFO Deleted 0 expired jobs.
+[2026-11-18 21:25:04,206] INFO in main: Deleted 0 expired jobs.
+2026-11-18 21:25:04,206 INFO Deleted 0 expired jobs.
+[2026-11-18 21:25:36 +0000] [1] [INFO] Handling signal: term
+[2026-11-18 21:25:36 +0000] [7] [INFO] Worker exiting (pid: 7)
+[2026-11-18 21:25:36 +0000] [1] [INFO] Shutting down: Master

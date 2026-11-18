@@ -1,0 +1,12 @@
+{
+  "matching_inputs": 40,
+  "inputs": 40,
+  "manifest_sha256": "68ff0ef9fac6f2cb56ff9c19cb47fd9fabf85d13776413292b140b87d9f01af2",
+  "compared_fields": [
+    "original",
+    "embed_http",
+    "job_status",
+    "download_http",
+    "marked"
+  ]
+}
