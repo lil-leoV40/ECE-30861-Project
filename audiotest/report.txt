@@ -36,6 +36,8 @@ Separate tests are needed for music and noisy recordings.
 
 < Frontend and Backend Integration >
 
-One original WAV file and one original MP3 file were uploaded in Edge. A 'No' result was shown for both files.  
+One original WAV file and one original MP3 file were uploaded in Edge.
+A 'No' result was shown for both files.  
 Watermarks were added through the same page, and both processed files were downloaded.  
-The processed files were uploaded again, and a 'Yes' result was shown for both. This confirmed that the frontend and backend were connected throughout the process.
+The processed files were uploaded again, and a 'Yes' result was shown for both.
+This confirmed that the frontend and backend were connected throughout the process.
