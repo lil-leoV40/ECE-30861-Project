@@ -50,6 +50,7 @@ def test_video_sound_roundtrip_and_missing_component(tmp_path):
                     '-map', '0:v:0', '-map', '1:a:0', '-c', 'copy', str(unmarked_sound)], check=True)
     result = video.detect_video(unmarked_sound)
     assert result['visualDetected'] and not result['audioDetected'] and not result['detected']
+    assert result['audioRequired']
     picture_removed = tmp_path / 'picture-removed.mp4'
     subprocess.run(['ffmpeg', '-v', 'error', '-i', str(source), '-i', str(output),
                     '-map', '0:v:0', '-map', '1:a:0', '-c', 'copy', str(picture_removed)], check=True)
@@ -59,12 +60,12 @@ def test_video_sound_roundtrip_and_missing_component(tmp_path):
 
 @needs_ffmpeg
 @needs_audio
-def test_silent_audio_track_cannot_claim_success(tmp_path):
+def test_silent_audio_track_retains_visual_detection(tmp_path):
     source = make_clip(tmp_path / 'silent.mp4', sound=True, silent=True, seconds=2)
     output = tmp_path / 'output.mp4'
-    with pytest.raises((video.VideoProcessingError, ValueError)):
-        video.embed_video(source, output, 'generated', [1])
-    assert not output.exists()
+    result = video.embed_video(source, output, 'generated', [1])
+    assert result['detected'] and result['visualDetected']
+    assert result['audioPresent'] and result['audioDetected'] is False
 
 
 @needs_ffmpeg
@@ -143,3 +144,67 @@ def test_blocked_child_process_is_killed_at_deadline():
                                 time.monotonic() + .1, stdout=subprocess.PIPE) as child:
             assert child.stdout.read() == b''
     assert child.poll() is not None
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize('width,height', [(1280, 720), (1920, 1080)])
+def test_hd_resolution_roundtrip_without_pixel_ceiling(tmp_path, width, height):
+    source, output = tmp_path / 'hd.mp4', tmp_path / 'marked.mp4'
+    subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-f', 'lavfi', '-i',
+                    f'testsrc2=size={width}x{height}:rate=10', '-frames:v', '1',
+                    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', str(source)],
+                   check=True, capture_output=True)
+    result = video.embed_video(source, output, 'generated', [1])
+    assert result['detected'] and result['visualDetected']
+    info = video.inspect_video(output)
+    assert (info['width'], info['height']) == (width, height)
+
+
+@pytest.mark.parametrize('width,height', [(95, 96), (96, 95), (1279, 720), (1280, 719)])
+def test_minimum_and_even_dimensions_still_required(monkeypatch, width, height):
+    import json
+    report = {'streams': [{'codec_type': 'video', 'width': width, 'height': height,
+                          'avg_frame_rate': '10/1'}], 'format': {'duration': '1'}}
+    monkeypatch.setattr(video, 'run', lambda *args, **kwargs: json.dumps(report).encode())
+    with pytest.raises(ValueError, match='even video dimensions'):
+        video.inspect_video('input.mp4')
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize('fps,seconds', [(60, .25), (60, 30), ('30000/1001', .4)])
+def test_duration_and_frame_rate_boundaries(tmp_path, fps, seconds):
+    source, output = tmp_path / 'boundary.mp4', tmp_path / 'marked.mp4'
+    subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-f', 'lavfi', '-i',
+                    f'testsrc2=size=256x144:rate={fps}', '-t', str(seconds),
+                    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', str(source)], check=True)
+    before = video.inspect_video(source)
+    result = video.embed_video(source, output, 'both', [3, 5])
+    after = video.inspect_video(output)
+    assert result['detected']
+    assert {k:v for k,v in before.items() if k != 'duration'} == {k:v for k,v in after.items() if k != 'duration'}
+    # Container time bases may round the last sample differently across FFmpeg versions.
+    assert abs(before['duration'] - after['duration']) <= .001
+    assert after['frames'] <= 1800
+
+
+@pytest.mark.parametrize('width,height,fps,duration', [(4098,2160,'60',1),
+                         (3840,2160,'61',1), (256,144,'60',30.1)])
+def test_exceeds_ac03_limits_rejected(monkeypatch, width, height, fps, duration):
+    import json
+    report = {'streams': [{'codec_type': 'video', 'width': width, 'height': height,
+                          'avg_frame_rate': fps, 'duration': duration}],
+              'format': {'duration': duration}}
+    monkeypatch.setattr(video, 'run', lambda *args, **kwargs: json.dumps(report).encode())
+    with pytest.raises(ValueError):
+        video.inspect_video('input.mp4')
+
+
+@needs_ffmpeg
+@needs_audio
+@pytest.mark.parametrize('seconds,silent', [(.25, False), (12, True)])
+def test_approved_optional_audio_policy(tmp_path, seconds, silent):
+    source = make_clip(tmp_path / 'source.mp4', sound=True, silent=silent, seconds=seconds)
+    result = video.embed_video(source, tmp_path / 'output.mp4', 'generated', [1])
+    assert result['detected'] and result['visualDetected']
+    assert result['audioPresent'] and not result['audioRequired']
+    assert isinstance(result['audioDetected'], bool)

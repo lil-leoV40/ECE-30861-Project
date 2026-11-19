@@ -1,4 +1,5 @@
 import os
+import shutil
 from pathlib import Path
 from werkzeug.exceptions import TooManyRequests
 from flask import (
@@ -239,6 +240,30 @@ def remove_file_safely(path):
         path.unlink(missing_ok=True)
     except OSError:
         app.logger.exception("Could not remove file %s", path)
+
+
+def recover_interrupted_jobs():
+    """Fail abandoned jobs and remove only their own partial artifacts."""
+    records = fail_interrupted_jobs(return_records=True)
+    for record in records:
+        try:
+            identifier = str(UUID(record['id']))
+            output_name = record['output_name']
+            if (not output_name or '/' in output_name or '\\' in output_name
+                    or not output_name.startswith(identifier + '_')):
+                raise ValueError('Invalid interrupted-job filename')
+            remove_file_safely(OUTPUT_FOLDER / output_name)
+            for source in UPLOAD_FOLDER.glob(identifier + '_*'):
+                remove_file_safely(source)
+            # Each job owns its encoder scratch folder; completed jobs are untouched.
+            for scratch in OUTPUT_FOLDER.glob('.' + Path(output_name).stem + '-*'):
+                if scratch.is_symlink():
+                    remove_file_safely(scratch)
+                elif scratch.is_dir():
+                    shutil.rmtree(scratch)
+        except (ValueError, OSError):
+            app.logger.exception('Could not clean interrupted job %s', record['id'])
+    return len(records)
 
 
 # Try to record a failure even after another operation failed
@@ -606,7 +631,7 @@ def run_cleanup_loop():
             break
 
 if __name__ == "__main__":
-    interrupted_count = fail_interrupted_jobs()
+    interrupted_count = recover_interrupted_jobs()
 
     app.logger.info(
         "Marked %s interrupted jobs as failed.",
@@ -647,7 +672,7 @@ def hosted_headers(response):
 
 # Gunicorn imports this module; __main__ initialization would never run there.
 if __name__ != "__main__":
-    fail_interrupted_jobs()
+    recover_interrupted_jobs()
     Thread(target=run_cleanup_loop, daemon=True).start()
 
 # Bound the hosted upload queue and temporary storage.

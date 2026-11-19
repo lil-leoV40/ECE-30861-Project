@@ -13,7 +13,7 @@
     <form id="watermark-form">
       <label for="media-file">Media file</label>
       <input id="media-file" type="file" accept=".png,.jpg,.jpeg,.wav,.mp3,.mp4" aria-describedby="file-help file-details error" required>
-      <small id="file-help">PNG, JPEG, PCM WAV, MP3, or MP4. Maximum file size: 100 MB. Images must not exceed 20 megapixels. Audio must be mono or stereo. Very short or silent recordings may fail watermarking. MP4 prototype: up to 30 seconds, 30 fps, 307,200 pixels (640×480), constant frame rate, even dimensions, one video track and at most one mono/stereo audio track. Videos with audio must pass both picture and sound watermark verification; no audio track requires picture only.</small>
+      <small id="file-help">PNG, JPEG, PCM WAV, MP3, or MP4. Maximum file size: 100 MB. Images must not exceed 20 megapixels. Audio must be mono or stereo. Very short or silent recordings may fail watermarking. MP4 prototype: up to 30 seconds, 60 fps, up to 4K (4096×2160 or portrait equivalent), constant frame rate, even dimensions of at least 96 pixels, one video track and at most one mono/stereo audio track. Picture watermark verification is always required. Both marks are required for non-silent audio in clips at least 5 seconds long; shorter or silent audio is reported separately.</small>
       <p id="file-details">No file selected.</p>
       <label for="operation">Operation</label>
       <select id="operation">

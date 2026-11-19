@@ -14,11 +14,14 @@ info:
       14-byte payload constructed from the supplied ai_status and ai_tools.
     - This branch uses a custom survey payload, not arbitrary input text.
       PNG/JPEG and WAV/MP3 are implemented. This branch adds a bounded MP4 prototype.
-    - MP4: maximum 30 seconds, 30 fps, 900 frames, 307200 pixels per frame,
+    - MP4: maximum 30 seconds, 60 fps, 1800 frames, up to 4096x2160 or portrait equivalent,
       even dimensions at least 96x96, constant frame rate, no rotation or extra tracks.
       An optional mono/stereo audio track must start at zero and span the video.
-      Visual verification samples up to five frames; audio, when present, must also
-      pass detection in the final MP4. Failed verification prevents download.
+      Visual verification samples up to five frames and requires a CRC/ECC-valid
+      message from individual or majority-voted frame evidence, without conflicting valid messages. Non-silent audio in videos
+      at least five seconds long must also pass detection in the final MP4.
+      Absent, silent, and shorter audio do not block picture-only success; audio
+      detection is always reported separately. Failed verification prevents download.
     - A file that was never watermarked SHOULD return `detected: false`.
     - Unsupported file types MUST return 415; files over the size limit MUST return 413.
 
@@ -300,13 +303,19 @@ components:
           $ref: '#/components/schemas/MediaKind'
         visualDetected:
           type: boolean
-          description: Video only; all sampled frames contain the same validated visual payload.
+          description: Video only; a consistent validated visual payload is recovered from individual or combined frame evidence.
         audioPresent:
           type: boolean
           description: Video only; whether the MP4 has an audio track.
         audioDetected:
           type: [boolean, "null"]
           description: Video only; null when no audio track exists.
+        audioRequired:
+          type: boolean
+          description: Video only; true for non-silent audio in clips at least five seconds long.
+        temporalRecovery:
+          type: boolean
+          description: Video only; true when combined frame votes recover a payload that individual frames could not validate.
         sampledFrames:
           type: integer
           minimum: 1

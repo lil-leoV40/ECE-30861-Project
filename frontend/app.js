@@ -83,6 +83,7 @@ function showDetection(result) {
   if (result.mediaKind === 'video') {
     addResult('Picture watermark', result.visualDetected ? 'Detected in sampled frames' : 'Not detected consistently');
     addResult('Audio watermark', result.audioPresent ? (result.audioDetected ? 'Detected' : 'Not detected') : 'Not applicable: no audio track');
+    addResult('Audio watermark required', result.audioRequired ? 'Yes' : 'No: absent, silent, or shorter than 5 seconds');
     addResult('Frames sampled', result.sampledFrames);
   }
   if (typeof result.message === 'string') addResult('Details', result.message);

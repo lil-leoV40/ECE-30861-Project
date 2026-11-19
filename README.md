@@ -168,4 +168,4 @@ See [hosting details and evidence](hostingInfo.md),
 
 ## MP4 development prototype
 
-Local MP4 upload, picture/audio watermarking, detection and playback are implemented on `feature/watermark`. See [VIDEO_WATERMARKING.md](watermark_service/VIDEO_WATERMARKING.md) for limits, verification rules and known limitations. This is not yet deployed or evidence of complete shared-scope compliance.
+Local MP4 upload, picture/audio watermarking, detection and playback up to 30 seconds, 4K and 60 fps are implemented on `feature/watermark`. See [VIDEO_WATERMARKING.md](watermark_service/VIDEO_WATERMARKING.md) for limits, verification rules and known limitations. This is not yet deployed or evidence of complete shared-scope compliance.
