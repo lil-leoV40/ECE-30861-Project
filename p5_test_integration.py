@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -118,8 +119,12 @@ def run_container(arguments, switch_engine, reuse_image):
         'PYTHONPATH=/tmp/test-deps:/workspace python p5_test_integration.py '
         '--inside-container "$@"'
     )
+    container_user = []
+    if sys.platform == "linux":
+        container_user = ["--user", f"{os.getuid()}:{os.getgid()}"]
+
     result = subprocess.run([
-        docker, "run", "--rm",
+        docker, "run", "--rm", *container_user,
         "--mount", f"type=bind,source={REPO_ROOT},target=/workspace,readonly",
         "--mount", f"type=bind,source={run_directory},target=/reports",
         "--workdir", "/workspace",
