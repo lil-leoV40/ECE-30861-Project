@@ -94,7 +94,7 @@ builds Linux/amd64, tests a temporary local container, uploads using short-lived
 credentials, preserves live configuration, waits for the specific deployment, and
 validates its public URL. It collects the wider suite separately.
 
-The Dockerfiles normalize application read permissions before switching to appuser.
+The Dockerfile normalizes application read permissions before switching to appuser.
 The script handles Docker Desktop's active endpoint, login-profile compatibility,
 and JSON/text upload receipts. It saves local container logs and upload output.
 

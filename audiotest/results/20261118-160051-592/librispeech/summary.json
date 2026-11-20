@@ -1,0 +1,68 @@
+{
+  "run": "20261118-160051-592",
+  "started_utc": "2026-11-18T21:01:15.520126+00:00",
+  "finished_utc": "2026-11-18T21:03:22.687689+00:00",
+  "manifest_sha256": "68ff0ef9fac6f2cb56ff9c19cb47fd9fabf85d13776413292b140b87d9f01af2",
+  "metrics": {
+    "wav": {
+      "original_detection_errors": 0,
+      "false_positive_rate": {
+        "count": 0,
+        "total": 20,
+        "rate": 0.0,
+        "exact_95_ci": [
+          0.0,
+          0.16843347098308525
+        ]
+      },
+      "embed_and_download_success": {
+        "count": 20,
+        "total": 20,
+        "rate": 1.0,
+        "exact_95_ci": [
+          0.8315665290169147,
+          1.0
+        ]
+      },
+      "end_to_end_success": {
+        "count": 20,
+        "total": 20,
+        "rate": 1.0,
+        "exact_95_ci": [
+          0.8315665290169147,
+          1.0
+        ]
+      }
+    },
+    "mp3": {
+      "original_detection_errors": 0,
+      "false_positive_rate": {
+        "count": 0,
+        "total": 20,
+        "rate": 0.0,
+        "exact_95_ci": [
+          0.0,
+          0.16843347098308525
+        ]
+      },
+      "embed_and_download_success": {
+        "count": 20,
+        "total": 20,
+        "rate": 1.0,
+        "exact_95_ci": [
+          0.8315665290169147,
+          1.0
+        ]
+      },
+      "end_to_end_success": {
+        "count": 20,
+        "total": 20,
+        "rate": 1.0,
+        "exact_95_ci": [
+          0.8315665290169147,
+          1.0
+        ]
+      }
+    }
+  }
+}

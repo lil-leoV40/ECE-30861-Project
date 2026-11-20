@@ -1,11 +1,11 @@
 import io,os,tempfile,time,unittest
 from PIL import Image,ImageChops
 os.environ['DATA_DIR']=tempfile.mkdtemp(prefix='watermark-test-')
-from img_upload_web.main import app as application
+from watermark_service.main import app as application
 class UploadTests(unittest.TestCase):
  def setUp(self): self.client=application.test_client()
  def photo(self,fmt='PNG'):
-  b=io.BytesIO();Image.open('tester/fixtures/sample.'+('png' if fmt=='PNG' else 'jpg')).convert('RGB').save(b,format=fmt);b.seek(0);return b
+  b=io.BytesIO();Image.open('pod_system_tester/fixtures/sample.'+('png' if fmt=='PNG' else 'jpg')).convert('RGB').save(b,format=fmt);b.seek(0);return b
  def test_full_flow(self):
   for ext,fmt in [('png','PNG'),('jpg','JPEG')]:
    r=self.client.post('/watermark-jobs',data={'file':(self.photo(fmt),'photo.'+ext),'ai_status':'both','ai_tools':['stable_diffusion','firefly']});self.assertEqual(r.status_code,202);job=r.json
@@ -18,7 +18,8 @@ class UploadTests(unittest.TestCase):
    self.assertIsNotNone(ImageChops.difference(image.convert('RGB'),original).getbbox())
  def test_rejections(self):
   self.assertEqual(self.client.post('/watermark-jobs').status_code,400)
-  self.assertEqual(self.client.post('/watermark-jobs',data={'file':(io.BytesIO(b'bad'),'file.mp4')}).status_code,415)
+  self.assertEqual(self.client.post('/watermark-jobs',data={'file':(io.BytesIO(b'bad'),'file.mp4')}).status_code,400)
+  self.assertEqual(self.client.post('/watermark-jobs',data={'file':(io.BytesIO(b'bad'),'file.gif')}).status_code,415)
   self.assertEqual(self.client.post('/watermark-jobs',data={'file':(io.BytesIO(b'bad'),'file.png')}).status_code,400)
   self.assertEqual(self.client.get('/watermark-jobs/missing').status_code,404)
   self.assertEqual(self.client.post('/detect').status_code,400)
@@ -26,7 +27,7 @@ class UploadTests(unittest.TestCase):
   self.assertEqual(self.client.post('/watermark-jobs',data={'file':(io.BytesIO(b'x'*100_000_001),'file.png')}).status_code,413)
  def test_file_size_boundaries_for_embed_and_detect(self):
   from unittest.mock import patch
-  from img_upload_web import main
+  from watermark_service import main
   fields={'ai_status':'both','ai_tools':['stable_diffusion','firefly']}
   # Stub the measured byte count to exercise exact boundaries without allocating
   # two more 100 MB files. The real oversized multipart upload is tested above.

@@ -104,9 +104,10 @@ def get_job_record(job_id):
         "output_name": row["output_name"]
     }
 
-def fail_interrupted_jobs():
+def fail_interrupted_jobs(*, return_records=False):
     with closing(connect_db()) as connection:
         with connection:
+            interrupted = connection.execute("SELECT id, output_name FROM jobs WHERE status IN ('queued','processing')").fetchall()
             cursor = connection.execute("""
                 UPDATE jobs
                 SET status = ?, error = ?
@@ -118,7 +119,7 @@ def fail_interrupted_jobs():
                 "processing"
             ))
 
-            return cursor.rowcount
+            return [dict(row) for row in interrupted] if return_records else cursor.rowcount
 
 def get_expired_jobs(cutoff):
     with closing(connect_db()) as connection:

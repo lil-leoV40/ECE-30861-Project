@@ -1,0 +1,2219 @@
+{
+  "kind": "synthetic clips using this application detector; not real-AI or cross-team accuracy",
+  "cases": [
+    {
+      "name": "144p-single-frame",
+      "width": 256,
+      "height": 144,
+      "fps": "60",
+      "requested_seconds": 0.016666666666666666,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 14265,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 1,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 1,
+        "matchingFrames": 1,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 1,
+          "ai_count": 1,
+          "ai_codes": [
+            1
+          ]
+        },
+        "ai_status": "generated",
+        "ai_tools": [
+          "openai"
+        ],
+        "payload": "010101000000ff423cd394c50604"
+      },
+      "processing_seconds": 0.51,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 1,
+        "matchingFrames": 1,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 1,
+          "ai_count": 1,
+          "ai_codes": [
+            1
+          ]
+        },
+        "ai_status": "generated",
+        "ai_tools": [
+          "openai"
+        ],
+        "payload": "010101000000ff423cd394c50604"
+      },
+      "output_bytes": 9932,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "144p-sub-half-second",
+      "width": 256,
+      "height": 144,
+      "fps": "60",
+      "requested_seconds": 0.25,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 109482,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 2,
+          "ai_count": 2,
+          "ai_codes": [
+            1,
+            5
+          ]
+        },
+        "ai_status": "edited",
+        "ai_tools": [
+          "openai",
+          "firefly"
+        ],
+        "payload": "02020105000038bdf6468f1f8928"
+      },
+      "processing_seconds": 0.785,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 2,
+          "ai_count": 2,
+          "ai_codes": [
+            1,
+            5
+          ]
+        },
+        "ai_status": "edited",
+        "ai_tools": [
+          "openai",
+          "firefly"
+        ],
+        "payload": "02020105000038bdf6468f1f8928"
+      },
+      "output_bytes": 51237,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "144p-exact-30-seconds",
+      "width": 256,
+      "height": 144,
+      "fps": "60",
+      "requested_seconds": 30,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 12955046,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 3,
+          "ai_count": 2,
+          "ai_codes": [
+            3,
+            5
+          ]
+        },
+        "ai_status": "both",
+        "ai_tools": [
+          "stable_diffusion",
+          "firefly"
+        ],
+        "payload": "03020305000059e8ed687f6d5776"
+      },
+      "processing_seconds": 5.299,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 3,
+          "ai_count": 2,
+          "ai_codes": [
+            3,
+            5
+          ]
+        },
+        "ai_status": "both",
+        "ai_tools": [
+          "stable_diffusion",
+          "firefly"
+        ],
+        "payload": "03020305000059e8ed687f6d5776"
+      },
+      "output_bytes": 5891436,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "144p-fractional-fps",
+      "width": 256,
+      "height": 144,
+      "fps": "30000/1001",
+      "requested_seconds": 0.4,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 85621,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 1,
+          "ai_count": 1,
+          "ai_codes": [
+            1
+          ]
+        },
+        "ai_status": "generated",
+        "ai_tools": [
+          "openai"
+        ],
+        "payload": "010101000000ff423cd394c50604"
+      },
+      "processing_seconds": 0.719,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 1,
+          "ai_count": 1,
+          "ai_codes": [
+            1
+          ]
+        },
+        "ai_status": "generated",
+        "ai_tools": [
+          "openai"
+        ],
+        "payload": "010101000000ff423cd394c50604"
+      },
+      "output_bytes": 46035,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "short-audio",
+      "width": 256,
+      "height": 144,
+      "fps": "60",
+      "requested_seconds": 0.25,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 114707,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": true,
+        "audioDetected": false,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": true,
+        "audioDetected": false,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 2,
+          "ai_count": 2,
+          "ai_codes": [
+            1,
+            5
+          ]
+        },
+        "ai_status": "edited",
+        "ai_tools": [
+          "openai",
+          "firefly"
+        ],
+        "payload": "02020105000038bdf6468f1f8928"
+      },
+      "processing_seconds": 2.42,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": true,
+        "audioDetected": false,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 2,
+          "ai_count": 2,
+          "ai_codes": [
+            1,
+            5
+          ]
+        },
+        "ai_status": "edited",
+        "ai_tools": [
+          "openai",
+          "firefly"
+        ],
+        "payload": "02020105000038bdf6468f1f8928"
+      },
+      "audio_streams_before_after": [
+        {
+          "channels": 1,
+          "start_time": "0.000000",
+          "duration": "0.250000"
+        },
+        {
+          "channels": 1,
+          "start_time": "0.000000",
+          "duration": "0.250000"
+        }
+      ],
+      "output_bytes": 56596,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "short-silent-track",
+      "width": 256,
+      "height": 144,
+      "fps": "60",
+      "requested_seconds": 0.25,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 110324,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": true,
+        "audioDetected": false,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": true,
+        "audioDetected": false,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 3,
+          "ai_count": 2,
+          "ai_codes": [
+            3,
+            5
+          ]
+        },
+        "ai_status": "both",
+        "ai_tools": [
+          "stable_diffusion",
+          "firefly"
+        ],
+        "payload": "03020305000059e8ed687f6d5776"
+      },
+      "processing_seconds": 1.753,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": true,
+        "audioDetected": false,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 3,
+          "ai_count": 2,
+          "ai_codes": [
+            3,
+            5
+          ]
+        },
+        "ai_status": "both",
+        "ai_tools": [
+          "stable_diffusion",
+          "firefly"
+        ],
+        "payload": "03020305000059e8ed687f6d5776"
+      },
+      "audio_streams_before_after": [
+        {
+          "channels": 1,
+          "start_time": "0.000000",
+          "duration": "0.250000"
+        },
+        {
+          "channels": 1,
+          "start_time": "0.000000",
+          "duration": "0.250000"
+        }
+      ],
+      "output_bytes": 51423,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "480p-half-second",
+      "width": 640,
+      "height": 480,
+      "fps": "30",
+      "requested_seconds": 0.5,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 391355,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 1,
+          "ai_count": 1,
+          "ai_codes": [
+            1
+          ]
+        },
+        "ai_status": "generated",
+        "ai_tools": [
+          "openai"
+        ],
+        "payload": "010101000000ff423cd394c50604"
+      },
+      "processing_seconds": 0.788,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 1,
+          "ai_count": 1,
+          "ai_codes": [
+            1
+          ]
+        },
+        "ai_status": "generated",
+        "ai_tools": [
+          "openai"
+        ],
+        "payload": "010101000000ff423cd394c50604"
+      },
+      "output_bytes": 228859,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "144p-30s-audio",
+      "width": 256,
+      "height": 144,
+      "fps": "60",
+      "requested_seconds": 30,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 13469242,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": true,
+        "audioDetected": false,
+        "audioRequired": true,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": true,
+        "audioDetected": true,
+        "audioRequired": true,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 2,
+          "ai_count": 2,
+          "ai_codes": [
+            1,
+            5
+          ]
+        },
+        "ai_status": "edited",
+        "ai_tools": [
+          "openai",
+          "firefly"
+        ],
+        "payload": "02020105000038bdf6468f1f8928"
+      },
+      "processing_seconds": 6.915,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": true,
+        "audioDetected": true,
+        "audioRequired": true,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 2,
+          "ai_count": 2,
+          "ai_codes": [
+            1,
+            5
+          ]
+        },
+        "ai_status": "edited",
+        "ai_tools": [
+          "openai",
+          "firefly"
+        ],
+        "payload": "02020105000038bdf6468f1f8928"
+      },
+      "audio_streams_before_after": [
+        {
+          "channels": 1,
+          "start_time": "0.000000",
+          "duration": "30.000000"
+        },
+        {
+          "channels": 1,
+          "start_time": "0.000000",
+          "duration": "30.000000"
+        }
+      ],
+      "output_bytes": 6395727,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "480p-audio",
+      "width": 640,
+      "height": 480,
+      "fps": "30",
+      "requested_seconds": 12,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 9662200,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": true,
+        "audioDetected": false,
+        "audioRequired": true,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": true,
+        "audioDetected": true,
+        "audioRequired": true,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 3,
+          "ai_count": 2,
+          "ai_codes": [
+            3,
+            5
+          ]
+        },
+        "ai_status": "both",
+        "ai_tools": [
+          "stable_diffusion",
+          "firefly"
+        ],
+        "payload": "03020305000059e8ed687f6d5776"
+      },
+      "processing_seconds": 4.325,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": true,
+        "audioDetected": true,
+        "audioRequired": true,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 3,
+          "ai_count": 2,
+          "ai_codes": [
+            3,
+            5
+          ]
+        },
+        "ai_status": "both",
+        "ai_tools": [
+          "stable_diffusion",
+          "firefly"
+        ],
+        "payload": "03020305000059e8ed687f6d5776"
+      },
+      "audio_streams_before_after": [
+        {
+          "channels": 1,
+          "start_time": "0.000000",
+          "duration": "12.000000"
+        },
+        {
+          "channels": 1,
+          "start_time": "0.000000",
+          "duration": "12.003991"
+        }
+      ],
+      "output_bytes": 5532673,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "720p-60fps",
+      "width": 1280,
+      "height": 720,
+      "fps": "60",
+      "requested_seconds": 1,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 1394348,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 1,
+          "ai_count": 1,
+          "ai_codes": [
+            1
+          ]
+        },
+        "ai_status": "generated",
+        "ai_tools": [
+          "openai"
+        ],
+        "payload": "010101000000ff423cd394c50604"
+      },
+      "processing_seconds": 1.467,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 1,
+          "ai_count": 1,
+          "ai_codes": [
+            1
+          ]
+        },
+        "ai_status": "generated",
+        "ai_tools": [
+          "openai"
+        ],
+        "payload": "010101000000ff423cd394c50604"
+      },
+      "output_bytes": 2060779,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "1080p-60fps",
+      "width": 1920,
+      "height": 1080,
+      "fps": "60",
+      "requested_seconds": 1,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 1363830,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 2,
+          "ai_count": 2,
+          "ai_codes": [
+            1,
+            5
+          ]
+        },
+        "ai_status": "edited",
+        "ai_tools": [
+          "openai",
+          "firefly"
+        ],
+        "payload": "02020105000038bdf6468f1f8928"
+      },
+      "processing_seconds": 2.103,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 2,
+          "ai_count": 2,
+          "ai_codes": [
+            1,
+            5
+          ]
+        },
+        "ai_status": "edited",
+        "ai_tools": [
+          "openai",
+          "firefly"
+        ],
+        "payload": "02020105000038bdf6468f1f8928"
+      },
+      "output_bytes": 3333703,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "uhd-4k-short",
+      "width": 3840,
+      "height": 2160,
+      "fps": "60",
+      "requested_seconds": 0.1,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 188858,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 3,
+          "ai_count": 2,
+          "ai_codes": [
+            3,
+            5
+          ]
+        },
+        "ai_status": "both",
+        "ai_tools": [
+          "stable_diffusion",
+          "firefly"
+        ],
+        "payload": "03020305000059e8ed687f6d5776"
+      },
+      "processing_seconds": 1.292,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 3,
+          "ai_count": 2,
+          "ai_codes": [
+            3,
+            5
+          ]
+        },
+        "ai_status": "both",
+        "ai_tools": [
+          "stable_diffusion",
+          "firefly"
+        ],
+        "payload": "03020305000059e8ed687f6d5776"
+      },
+      "output_bytes": 761758,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "uhd-4k-30s-60fps",
+      "width": 3840,
+      "height": 2160,
+      "fps": "60",
+      "requested_seconds": 30,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 38224131,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 1,
+          "ai_count": 1,
+          "ai_codes": [
+            1
+          ]
+        },
+        "ai_status": "generated",
+        "ai_tools": [
+          "openai"
+        ],
+        "payload": "010101000000ff423cd394c50604"
+      },
+      "processing_seconds": 116.284,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 1,
+          "ai_count": 1,
+          "ai_codes": [
+            1
+          ]
+        },
+        "ai_status": "generated",
+        "ai_tools": [
+          "openai"
+        ],
+        "payload": "010101000000ff423cd394c50604"
+      },
+      "output_bytes": 79402135,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "uhd-4k-30fps",
+      "width": 3840,
+      "height": 2160,
+      "fps": "30",
+      "requested_seconds": 0.2,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 428056,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 2,
+          "ai_count": 2,
+          "ai_codes": [
+            1,
+            5
+          ]
+        },
+        "ai_status": "edited",
+        "ai_tools": [
+          "openai",
+          "firefly"
+        ],
+        "payload": "02020105000038bdf6468f1f8928"
+      },
+      "processing_seconds": 1.361,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 2,
+          "ai_count": 2,
+          "ai_codes": [
+            1,
+            5
+          ]
+        },
+        "ai_status": "edited",
+        "ai_tools": [
+          "openai",
+          "firefly"
+        ],
+        "payload": "02020105000038bdf6468f1f8928"
+      },
+      "output_bytes": 1233347,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "dci-4k",
+      "width": 4096,
+      "height": 2160,
+      "fps": "60",
+      "requested_seconds": 0.1,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 196269,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 3,
+          "ai_count": 2,
+          "ai_codes": [
+            3,
+            5
+          ]
+        },
+        "ai_status": "both",
+        "ai_tools": [
+          "stable_diffusion",
+          "firefly"
+        ],
+        "payload": "03020305000059e8ed687f6d5776"
+      },
+      "processing_seconds": 1.606,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 3,
+          "ai_count": 2,
+          "ai_codes": [
+            3,
+            5
+          ]
+        },
+        "ai_status": "both",
+        "ai_tools": [
+          "stable_diffusion",
+          "firefly"
+        ],
+        "payload": "03020305000059e8ed687f6d5776"
+      },
+      "output_bytes": 760743,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "portrait-4k",
+      "width": 2160,
+      "height": 3840,
+      "fps": "60",
+      "requested_seconds": 0.1,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 200694,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 1,
+          "ai_count": 1,
+          "ai_codes": [
+            1
+          ]
+        },
+        "ai_status": "generated",
+        "ai_tools": [
+          "openai"
+        ],
+        "payload": "010101000000ff423cd394c50604"
+      },
+      "processing_seconds": 1.272,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 1,
+          "ai_count": 1,
+          "ai_codes": [
+            1
+          ]
+        },
+        "ai_status": "generated",
+        "ai_tools": [
+          "openai"
+        ],
+        "payload": "010101000000ff423cd394c50604"
+      },
+      "output_bytes": 712616,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "144p-bars",
+      "width": 256,
+      "height": 144,
+      "fps": "30",
+      "requested_seconds": 0.25,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 3250,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 2,
+          "ai_count": 2,
+          "ai_codes": [
+            1,
+            5
+          ]
+        },
+        "ai_status": "edited",
+        "ai_tools": [
+          "openai",
+          "firefly"
+        ],
+        "payload": "02020105000038bdf6468f1f8928"
+      },
+      "processing_seconds": 0.74,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 2,
+          "ai_count": 2,
+          "ai_codes": [
+            1,
+            5
+          ]
+        },
+        "ai_status": "edited",
+        "ai_tools": [
+          "openai",
+          "firefly"
+        ],
+        "payload": "02020105000038bdf6468f1f8928"
+      },
+      "output_bytes": 3920,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "144p-gray",
+      "width": 256,
+      "height": 144,
+      "fps": "30",
+      "requested_seconds": 0.25,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 1775,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 3,
+          "ai_count": 2,
+          "ai_codes": [
+            3,
+            5
+          ]
+        },
+        "ai_status": "both",
+        "ai_tools": [
+          "stable_diffusion",
+          "firefly"
+        ],
+        "payload": "03020305000059e8ed687f6d5776"
+      },
+      "processing_seconds": 0.718,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 3,
+          "ai_count": 2,
+          "ai_codes": [
+            3,
+            5
+          ]
+        },
+        "ai_status": "both",
+        "ai_tools": [
+          "stable_diffusion",
+          "firefly"
+        ],
+        "payload": "03020305000059e8ed687f6d5776"
+      },
+      "output_bytes": 2353,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "144p-black",
+      "width": 256,
+      "height": 144,
+      "fps": "30",
+      "requested_seconds": 0.25,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 1776,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 1,
+          "ai_count": 1,
+          "ai_codes": [
+            1
+          ]
+        },
+        "ai_status": "generated",
+        "ai_tools": [
+          "openai"
+        ],
+        "payload": "010101000000ff423cd394c50604"
+      },
+      "processing_seconds": 0.706,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 1,
+          "ai_count": 1,
+          "ai_codes": [
+            1
+          ]
+        },
+        "ai_status": "generated",
+        "ai_tools": [
+          "openai"
+        ],
+        "payload": "010101000000ff423cd394c50604"
+      },
+      "output_bytes": 2519,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "144p-white",
+      "width": 256,
+      "height": 144,
+      "fps": "30",
+      "requested_seconds": 0.25,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 1776,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 2,
+          "ai_count": 2,
+          "ai_codes": [
+            1,
+            5
+          ]
+        },
+        "ai_status": "edited",
+        "ai_tools": [
+          "openai",
+          "firefly"
+        ],
+        "payload": "02020105000038bdf6468f1f8928"
+      },
+      "processing_seconds": 0.913,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 2,
+          "ai_count": 2,
+          "ai_codes": [
+            1,
+            5
+          ]
+        },
+        "ai_status": "edited",
+        "ai_tools": [
+          "openai",
+          "firefly"
+        ],
+        "payload": "02020105000038bdf6468f1f8928"
+      },
+      "output_bytes": 2651,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "480p-rgb-pattern",
+      "width": 640,
+      "height": 480,
+      "fps": "30",
+      "requested_seconds": 0.5,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 56762,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 3,
+          "ai_count": 2,
+          "ai_codes": [
+            3,
+            5
+          ]
+        },
+        "ai_status": "both",
+        "ai_tools": [
+          "stable_diffusion",
+          "firefly"
+        ],
+        "payload": "03020305000059e8ed687f6d5776"
+      },
+      "processing_seconds": 0.819,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 3,
+          "ai_count": 2,
+          "ai_codes": [
+            3,
+            5
+          ]
+        },
+        "ai_status": "both",
+        "ai_tools": [
+          "stable_diffusion",
+          "firefly"
+        ],
+        "payload": "03020305000059e8ed687f6d5776"
+      },
+      "output_bytes": 45968,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "144p-portrait",
+      "width": 144,
+      "height": 256,
+      "fps": "60",
+      "requested_seconds": 0.25,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 83724,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 4,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 1,
+          "ai_count": 1,
+          "ai_codes": [
+            1
+          ]
+        },
+        "ai_status": "generated",
+        "ai_tools": [
+          "openai"
+        ],
+        "payload": "010101000000ff423cd394c50604"
+      },
+      "processing_seconds": 0.728,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 4,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 1,
+          "ai_count": 1,
+          "ai_codes": [
+            1
+          ]
+        },
+        "ai_status": "generated",
+        "ai_tools": [
+          "openai"
+        ],
+        "payload": "010101000000ff423cd394c50604"
+      },
+      "output_bytes": 42420,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "144p-noise",
+      "width": 256,
+      "height": 144,
+      "fps": "60",
+      "requested_seconds": 0.5,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 897534,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 2,
+          "ai_count": 2,
+          "ai_codes": [
+            1,
+            5
+          ]
+        },
+        "ai_status": "edited",
+        "ai_tools": [
+          "openai",
+          "firefly"
+        ],
+        "payload": "02020105000038bdf6468f1f8928"
+      },
+      "processing_seconds": 0.777,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 2,
+          "ai_count": 2,
+          "ai_codes": [
+            1,
+            5
+          ]
+        },
+        "ai_status": "edited",
+        "ai_tools": [
+          "openai",
+          "firefly"
+        ],
+        "payload": "02020105000038bdf6468f1f8928"
+      },
+      "output_bytes": 261612,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "720p-noisy-motion",
+      "width": 1280,
+      "height": 720,
+      "fps": "60",
+      "requested_seconds": 0.5,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 706320,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 3,
+          "ai_count": 2,
+          "ai_codes": [
+            3,
+            5
+          ]
+        },
+        "ai_status": "both",
+        "ai_tools": [
+          "stable_diffusion",
+          "firefly"
+        ],
+        "payload": "03020305000059e8ed687f6d5776"
+      },
+      "processing_seconds": 1.215,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 3,
+          "ai_count": 2,
+          "ai_codes": [
+            3,
+            5
+          ]
+        },
+        "ai_status": "both",
+        "ai_tools": [
+          "stable_diffusion",
+          "firefly"
+        ],
+        "payload": "03020305000059e8ed687f6d5776"
+      },
+      "output_bytes": 1592409,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "480p-scene-change",
+      "width": 640,
+      "height": 480,
+      "fps": "30",
+      "requested_seconds": 1,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 790265,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 3,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 1,
+          "ai_count": 1,
+          "ai_codes": [
+            1
+          ]
+        },
+        "ai_status": "generated",
+        "ai_tools": [
+          "openai"
+        ],
+        "payload": "010101000000ff423cd394c50604"
+      },
+      "processing_seconds": 0.909,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 3,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 1,
+          "ai_count": 1,
+          "ai_codes": [
+            1
+          ]
+        },
+        "ai_status": "generated",
+        "ai_tools": [
+          "openai"
+        ],
+        "payload": "010101000000ff423cd394c50604"
+      },
+      "output_bytes": 453161,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "ultrawide-4k",
+      "width": 4096,
+      "height": 144,
+      "fps": "60",
+      "requested_seconds": 0.25,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 348132,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 2,
+          "ai_count": 2,
+          "ai_codes": [
+            1,
+            5
+          ]
+        },
+        "ai_status": "edited",
+        "ai_tools": [
+          "openai",
+          "firefly"
+        ],
+        "payload": "02020105000038bdf6468f1f8928"
+      },
+      "processing_seconds": 0.861,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": false,
+        "audioDetected": null,
+        "audioRequired": false,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 2,
+          "ai_count": 2,
+          "ai_codes": [
+            1,
+            5
+          ]
+        },
+        "ai_status": "edited",
+        "ai_tools": [
+          "openai",
+          "firefly"
+        ],
+        "payload": "02020105000038bdf6468f1f8928"
+      },
+      "output_bytes": 376512,
+      "playback_decode_and_edit": true
+    },
+    {
+      "name": "uhd-4k-30s-60fps-stereo",
+      "width": 3840,
+      "height": 2160,
+      "fps": "60",
+      "requested_seconds": 30,
+      "passed": true,
+      "synthetic": true,
+      "input_bytes": 38972269,
+      "unmarked_control": {
+        "detected": false,
+        "confidence": 0.0,
+        "mediaKind": "video",
+        "visualDetected": false,
+        "audioPresent": true,
+        "audioDetected": false,
+        "audioRequired": true,
+        "sampledFrames": 5,
+        "matchingFrames": 0,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage."
+      },
+      "embedding_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": true,
+        "audioDetected": true,
+        "audioRequired": true,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 3,
+          "ai_count": 2,
+          "ai_codes": [
+            3,
+            5
+          ]
+        },
+        "ai_status": "both",
+        "ai_tools": [
+          "stable_diffusion",
+          "firefly"
+        ],
+        "payload": "03020305000059e8ed687f6d5776"
+      },
+      "processing_seconds": 127.832,
+      "independent_detection": {
+        "detected": true,
+        "confidence": 1.0,
+        "mediaKind": "video",
+        "visualDetected": true,
+        "audioPresent": true,
+        "audioDetected": true,
+        "audioRequired": true,
+        "sampledFrames": 5,
+        "matchingFrames": 5,
+        "temporalRecovery": false,
+        "message": "A picture watermark is required. Audio detection is reported separately; both marks are required for non-silent audio in videos at least five seconds long. Visual detection samples frames; it does not establish AI origin or continuous watermark coverage.",
+        "decoded": {
+          "ai_status": 3,
+          "ai_count": 2,
+          "ai_codes": [
+            3,
+            5
+          ]
+        },
+        "ai_status": "both",
+        "ai_tools": [
+          "stable_diffusion",
+          "firefly"
+        ],
+        "payload": "03020305000059e8ed687f6d5776"
+      },
+      "audio_streams_before_after": [
+        {
+          "channels": 2,
+          "start_time": "0.000000",
+          "duration": "30.000000"
+        },
+        {
+          "channels": 2,
+          "start_time": "0.000000",
+          "duration": "30.000000"
+        }
+      ],
+      "output_bytes": 80147901,
+      "playback_decode_and_edit": true
+    }
+  ],
+  "planned": 27,
+  "attempted": 27,
+  "passed": 27,
+  "failed": 0,
+  "complete": true,
+  "full_suite": true,
+  "end_to_end_success_rate": 1.0,
+  "threshold": 0.9,
+  "acceptance_met_for_synthetic_set": true,
+  "all_cases_passed": true,
+  "environment": {
+    "date": "2026-11-18",
+    "platform": "local ARM64 Docker on Mac",
+    "cpu_limit": 2,
+    "memory_limit_mib": 1024,
+    "observed_peak_container_mib": 555.4,
+    "resource_samples": 96,
+    "runtime_image_id": "sha256:395bf34ab14d217b95d66d23fdda2aa90e260fe61271fc4a1a0d355eead7f118",
+    "aws_deployment": false
+  },
+  "checks": {
+    "application_and_tester_passed": 136,
+    "application_and_tester_skipped": 0,
+    "application_and_tester_seconds": 113.25,
+    "new_edge_cases": 42,
+    "release_and_report_checks_passed": 13,
+    "image_integration_passed": 4,
+    "javascript_syntax": "passed",
+    "whitespace": "passed"
+  }
+}

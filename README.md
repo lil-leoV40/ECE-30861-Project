@@ -1,46 +1,61 @@
 # ECE-30861-Project
 
-AI image watermarking project for Purdue ECE 30861.
+AI image, audio and video watermarking project for Purdue ECE 30861.
 
-## Experimental WAV support in this checkout
+This checkout supports PNG/JPEG, WAV/MP3 and bounded MP4 processing. The AWS
+release recorded below is historical; merging this code does not deploy it.
 
-This branch adds audio embedding and detection through the existing
-`/watermark-jobs` and `/detect` endpoints. It has not been deployed by this change;
-the deployed release described below is separate.
+## WAV and MP3 support in this checkout
 
-- Audio input/output: 16-bit PCM WAV, mono/stereo, 16–48 kHz, at least 4096
-  sample frames; 100 MB per-file and 101 MB request limits still apply.
-- Image survey fields remain required for PNG/JPEG. WAV uses a fixed public
-  marker and does not encode survey metadata or custom messages.
-- Every audio block/channel is checked, including the ending. Already fully
-  marked input is preserved at the sample level; otherwise the marker is embedded
-  throughout. The saved output must verify before the job becomes completed.
-  Failed outputs are removed and cannot be downloaded through the result endpoint.
-- Audio `confidence` is the fraction of block/channel checks passing, not a
-  probability. A negative result does not establish whether AI was used.
-- This aligned-waveform prototype is not robust to cropping, resampling, or
-  compression. MP3 is not supported. Inaudibility and broad-content accuracy
-  are not established. Silence is changed by a small nonzero pattern.
-- The strength is 4% of block RMS, with a one-PCM-step RMS floor. The provisional
-  correlation threshold (0.035197216340624234) came from 30 marked and 30 unmarked
-  synthetic calibration files. Separate experiments had zero false detections in
-  100 normal and 200 quiet synthetic noise controls; this does not establish a
-  population false-positive rate. Experiments are local, Git-ignored evidence.
-- No PyTorch, downloaded model, FFmpeg, or extra production dependency is needed.
+See [the audio watermarking guide](watermark_service/AUDIO_WATERMARKING.md) for the
+processing workflow, limitations, licenses, and run instructions.
 
-Run focused tests with `python -m pytest tests/test_audio_watermark.py -q`.
-Run all local application and tester checks with
-`python -m pytest tests tester/selftest -q`. The tester self-tests also exercise
-the existing PNG/JPEG flow. Frontend
-requirements in `frontend/docs/requirements.md` remain the broader Phase 4 target;
-MP3 and proven inaudibility are still incomplete.
+Audio embedding and detection use audiowmark 0.6.5 at source revision
+`d826213f3b9a1d9b676222fa89038bcbd5a7798c`, with FFmpeg/ffprobe for decoding,
+inspection, and MP3 encoding. These changes do not update the deployment below.
 
-Contract limitation: the current shared `project.yaml` still requires image survey
-fields for every embedding request and describes image-specific confidence.
-The experimental WAV path accepts the file alone; coordinate that schema update
-with the API owner before claiming full contract conformance.
+- Upload mono/stereo PCM WAV or MP3, up to 100 MB per file. The multipart request
+  limit remains 101 MB. Decoded temporary WAV files are limited to 200 MB.
+- Audio uses a fixed public application message at strength 10. It does not
+  encode image survey data, establish AI origin, or authenticate the uploader.
+- Newly marked output is 44.1 kHz, 16-bit PCM WAV or 192 kbps MP3. Channel count
+  is retained. Already marked files are copied without re-encoding.
+- The actual downloadable output must pass message recovery before a job is
+  completed. Failed outputs are deleted and cannot be downloaded.
+- Audio `confidence` is a binary message-match indicator (0 or 1), not a
+  probability, accuracy measurement, or measure of whole-recording coverage.
+- Verification can accept partially marked audio, including when deciding to
+  preserve an existing upload. Continuous coverage is not verified; see the
+  [coverage limitation and experiments](watermark_service/AUDIO_WATERMARKING.md#coverage-verification-remains-incomplete).
+- Silence and short recordings can fail verification. Tests on a small set of
+  longer speech/music samples survived MP3 conversion; listening comparisons
+  found no noticeable artifacts for the developer. This is not a general
+  guarantee of inaudibility or a representative accuracy benchmark.
+- The previous custom WAV watermark is not recognized by the new detector.
 
-## Current deployed release
+Docker installs the required command-line tools; `pip install -r requirements.txt`
+alone does not install them. From the repository root:
+
+```powershell
+docker build -t watermarking-local .
+docker run --rm -p 8000:8000 watermarking-local
+```
+
+Open `http://127.0.0.1:8000/`. Direct Python execution also requires `audiowmark`,
+`ffmpeg`, and `ffprobe` on PATH. See [the application test guide](group5_tests/README.md)
+for audio test prerequisites, local commands, and Docker test execution.
+
+[audiowmark](https://github.com/swesterfeld/audiowmark) is GPL-3.0-or-later.
+The root Dockerfile includes its license and corresponding upstream source archive
+under `/usr/local/share/licenses/audiowmark/`. Distribution and attribution details
+should be reviewed alongside the team's project licensing.
+
+Contract limitation: `project.yaml` still requires image survey fields for every
+embedding request, although audio requests accept only the file. Image/video
+requests use the survey; audio uses a fixed application marker. Coordinate those schema changes with the API owner before claiming
+full contract conformance. MP4 support and its limits are described below.
+
+## Last verified AWS release — October 31, 2026
 
 Deployment **5** was released and validated on **October 31, 2026**.
 
@@ -59,8 +74,8 @@ including recorded status and tools. This is not a general AI-image detector:
 absence of a supported watermark does not establish whether AI was used, and
 recorded survey information is supplied by the uploader.
 
-Audio/video processing is unavailable. Custom text payloads are rejected; this
-release uses survey-derived payloads. The tester reflects that schema and is not
+In that recorded AWS release, audio/video processing was unavailable. Custom
+text payloads were rejected; that release used survey-derived payloads. The tester reflects that schema and is not
 a drop-in tester for the earlier text-payload contract. Pod agreement on shared
 inputs and test oracles still needs to be confirmed; a repository merge does not
 establish that agreement. See `project.yaml` for the current API description.
@@ -94,26 +109,30 @@ server is not sufficient with the default same-origin configuration.
 
 The frontend uses plain HTML/CSS/JavaScript, without npm dependencies. It validates
 file type/size before upload; the Flask backend validates independently. The backend
-uses a single-image executor, SQLite job tracking and temporary media storage.
+processes one queued media job at a time, with SQLite job tracking and temporary media storage.
 Gunicorn in Docker uses one non-root worker, eight threads and a 600-second timeout.
-The root and `deploy/` Dockerfiles describe the same application.
+The root Dockerfile is the single build definition for the application.
 
 ## Limits and state
 
-- PNG/JPEG only; **100,000,000 bytes per file** for embedding and detection.
+- PNG/JPEG, WAV/MP3 and MP4; **100,000,000 bytes per file** for embedding and detection.
 - Request cap: 101,000,000 bytes including multipart overhead; image cap: 20 megapixels.
-- Five outstanding image jobs and at most 100 job records; processed results expire
+- MP4: up to 30 seconds, 60 fps and 4K, with constant frame rate and even dimensions.
+  Video always requires a verified visual payload. Non-silent audio in videos at
+  least five seconds long must also verify; short/silent audio is reported separately.
+  See the [video guide](watermark_service/VIDEO_WATERMARKING.md) for full restrictions.
+- Five outstanding media jobs and at most 100 job records; processed results expire
   after one hour, with periodic cleanup. Original uploads are deleted after processing.
 - Local SQLite/files are not durable across container replacement. Do not add nodes
-  without a shared-state design. The service currently uses one Micro node in us-east-2.
+  without a shared-state design. The last verified AWS release used one Micro node in us-east-2.
 - No application authentication; anyone possessing a result link can access it
-  until expiry. Avoid sensitive images. Some images, including uniform blank
+  until expiry. Avoid sensitive media. Some images, including uniform blank
   fixtures, can fail the watermark codec's output verification.
 
 `DATA_DIR` selects system state (Docker default `/tmp/watermarking-project`).
 `TESTER_DB_PATH` selects tester state (Docker `/tmp/tester_state.db`).
 `TESTER_ALLOWED_HOSTS` restricts remote test targets; the release script preserves
-live configuration. Test reports are retained separately from one-hour image-job
+live configuration. Test reports are retained separately from one-hour media-job
 cleanup and may be lost on container replacement.
 
 The tester requires system setup HTTP 201 with a matching session ID. Concurrent
@@ -129,13 +148,17 @@ python -m unittest -v test_hosted_integration.py
 
 During deployment 5 preparation, local checks passed: 40 tester self-tests,
 11 release-workflow tests, and four application integration tests. These are
-historical results, not verification of the current audio changes. The tests were
+historical results, not verification of the current audio/video implementation. The tests were
 exercised locally, not as a configured GitHub CI job.
 
-The audio changes add 18 local test cases in `group5_tests/test_audio_watermark.py`.
-After the audio test file was moved from `pod_system_tester/selftest/` to `group5_tests/` and its
-parameterized cases were given readable names, the developer reran the combined
-suite and reported all 58 local application and tester checks passing.
+The previous custom WAV implementation had 18 audio cases and a developer-reported
+58-pass combined run. The audiowmark integration replaces those algorithm-specific
+cases with WAV/MP3 round trips, exact-message checks, and processing failure tests.
+In the old workspace on November 14, 2026, all 69 local application and tester checks passed in the
+Linux application Docker environment with a 1 GiB memory limit; no tests skipped.
+On November 14, 2026, the combined version was built as `watermark-audiowmark-combined:local` from the updated root Dockerfile using cached dependency layers. All 69 application and tester checks passed without skips in 44.04 seconds under a 1 GiB memory limit and two CPUs. Tests ran against application code inside the new image, with test files mounted read-only and pytest importlib mode. At that time, the root and deploy Dockerfiles were verified byte-identical; the deploy copy has since been removed and the root Dockerfile is the sole build definition. This is local verification, not a deployed-service result.
+The fixed two-second service-suite audio fixtures remain unchanged: they may fail
+verification even when the local tests using longer recordings pass.
 
 These local checks are separate from the 25-test service suite. Use
 `python -m pod_system_tester.run_remote --tester <tester-base-url> --target <system-base-url>`
@@ -149,3 +172,20 @@ Git commits/pushes alone do not update AWS. Deploy only when new work is ready.
 
 See [hosting details and evidence](hostingInfo.md),
 [registry values](deploy/ENDPOINT_REGISTRY.md), and [tester guide](pod_system_tester/README.md).
+
+## MP4 development prototype
+
+Local MP4 upload, picture/audio watermarking, detection and playback up to 30 seconds, 4K and 60 fps are implemented in this checkout. See [VIDEO_WATERMARKING.md](watermark_service/VIDEO_WATERMARKING.md) for limits, verification rules and known limitations. This is not yet deployed or evidence of complete shared-scope compliance.
+
+## Latest local validation
+
+On November 18, 2026, the application/tester checks passed **136 tests without
+skips**, and all **27 generated video cases** passed using the application
+detector. Thirteen release/evaluation checks and four image integration checks
+also passed. These local results do not establish deployed-service performance,
+real AI-video accuracy or interoperability with another team's detector. See
+[edge-case validation](watermark_service/EDGE_CASE_VALIDATION.md) and the
+[machine-readable report](docs/validation/video-edges-2026-11-18.json).
+
+Runtime SQLite databases are ignored and must not be committed. The existing
+reviewed audio reports, video evidence and system diagrams remain in the repository.

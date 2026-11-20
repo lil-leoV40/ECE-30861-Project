@@ -1,0 +1,43 @@
+< Audio Watermarking Test Report >
+
+1. Test Setup
+
+A speech clip of about 30 seconds was selected for each of 20 different LibriSpeech speakers.
+Each clip was saved as WAV and MP3. A total of 40 files were tested.
+The original files were checked for a 'No' result.
+Watermarks were then added, and the downloaded files were checked for a 'Yes' result.
+
+A WAV file of exactly 100 MB (100,000,000 bytes) was also uploaded to test the file size limit.
+
+2. Data Source
+The speech clips were taken from the LibriSpeech test-clean split. 
+The dataset was found on Hugging Face, and the original audio files were downloaded from OpenSLR. 
+LibriSpeech is released under the CC BY 4.0 license.
+https://huggingface.co/datasets/openslr/librispeech_asr
+https://www.openslr.org/12
+
+
+3. Results
+
+* False positives on original files:
+    WAV: 0/20 
+    MP3: 0/20 
+* Successful embedding, download, and detection 
+    WAV: 20/20 
+    MP3: 20/20 
+
+The same results were observed when the tests were repeated. 
+The 100 MB WAV file was uploaded, watermarked, downloaded, and checked successfully.
+
+A 100% success rate was observed for each format. 
+The 95% exact binomial confidence interval was 83.2% to 100%. 
+Only English read speech was included in this evaluation. 
+Separate tests are needed for music and noisy recordings.
+
+< Frontend and Backend Integration >
+
+One original WAV file and one original MP3 file were uploaded in Edge.
+A 'No' result was shown for both files.  
+Watermarks were added through the same page, and both processed files were downloaded.  
+The processed files were uploaded again, and a 'Yes' result was shown for both.
+This confirmed that the frontend and backend were connected throughout the process.

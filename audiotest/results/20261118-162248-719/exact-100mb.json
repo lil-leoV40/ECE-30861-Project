@@ -1,0 +1,39 @@
+{
+  "input_bytes": 100000000,
+  "browser_accepted": true,
+  "detect": {
+    "http": 200,
+    "body": {
+      "confidence": 0,
+      "detected": false,
+      "mediaKind": "audio",
+      "message": "This application's audio watermark was not detected."
+    }
+  },
+  "embed": {
+    "http": 202,
+    "body": {
+      "createdAt": "2026-11-18T21:25:13.503908+00:00",
+      "id": "4eb1841e-69d2-4833-b790-3d556d495dc7",
+      "mediaKind": "audio",
+      "status": "queued"
+    }
+  },
+  "job": {
+    "createdAt": "2026-11-18T21:25:13.503908+00:00",
+    "id": "4eb1841e-69d2-4833-b790-3d556d495dc7",
+    "mediaKind": "audio",
+    "resultUrl": "/watermark-jobs/4eb1841e-69d2-4833-b790-3d556d495dc7/result",
+    "status": "completed"
+  },
+  "downloaded_bytes": 22968784,
+  "redetect": {
+    "http": 200,
+    "body": {
+      "confidence": 1,
+      "detected": true,
+      "mediaKind": "audio",
+      "message": "This application's audio watermark was detected."
+    }
+  }
+}

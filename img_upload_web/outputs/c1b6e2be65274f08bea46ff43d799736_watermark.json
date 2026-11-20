@@ -1,0 +1,16 @@
+{
+  "ai_status": "generated",
+  "ai_tools": [
+    "openai"
+  ],
+  "decoded": {
+    "ai_status": 1,
+    "ai_count": 1,
+    "ai_codes": [
+      1
+    ]
+  },
+  "payload_hex": "010101000000ff423cd394c50604",
+  "payload_bytes": 14,
+  "payload_bits": 112
+}

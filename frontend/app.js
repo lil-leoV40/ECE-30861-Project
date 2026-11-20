@@ -11,7 +11,7 @@ const errorBox = $('#error');
 const results = $('#results');
 const download = $('#download-link');
 const detection = $('#detection-results');
-const extensions = new Set(['png', 'jpg', 'jpeg', 'wav']);
+const extensions = new Set(['png', 'jpg', 'jpeg', 'wav', 'mp3', 'mp4']);
 let downloadUrl = null;
 
 function clearResults() {
@@ -21,6 +21,10 @@ function clearResults() {
   errorBox.textContent = '';
   results.hidden = true;
   $('#result-preview').hidden = true;
+  $('#video-preview').hidden = true;
+  $('#video-preview').pause();
+  $('#video-preview').removeAttribute('src');
+  $('#video-preview').load();
   detection.replaceChildren();
   $('#detection-note').hidden = true;
   download.hidden = true;
@@ -37,7 +41,7 @@ function showError(message) {
 function validateFile(file) {
   if (!file) throw new Error('Select a file first.');
   if (!extensions.has(file.name.split('.').pop().toLowerCase())) {
-    throw new Error('Unsupported file type. Choose PNG, JPEG, or a supported PCM WAV file.');
+    throw new Error('Unsupported file type. Choose PNG, JPEG, WAV, MP3, or MP4.');
   }
   if (!file.size) throw new Error('The selected file is empty.');
   if (file.size > 100_000_000) throw new Error('The selected file exceeds the 100 MB upload limit.');
@@ -72,8 +76,16 @@ function showDetection(result) {
     throw new Error('Could not read the detection results.');
   }
   addResult('Watermark detected', result.detected ? 'Yes' : 'No');
-  addResult(result.mediaKind === 'audio' ? 'Watermark coverage' : 'Watermark signal consistency', `${(result.confidence * 100).toFixed(1)}%`);
+  if (result.mediaKind === 'image') {
+    addResult('Watermark signal consistency', `${(result.confidence * 100).toFixed(1)}%`);
+  }
   addResult('Media type', result.mediaKind);
+  if (result.mediaKind === 'video') {
+    addResult('Picture watermark', result.visualDetected ? 'Detected in sampled frames' : 'Not detected consistently');
+    addResult('Audio watermark', result.audioPresent ? (result.audioDetected ? 'Detected' : 'Not detected') : 'Not applicable: no audio track');
+    addResult('Audio watermark required', result.audioRequired ? 'Yes' : 'No: absent, silent, or shorter than 5 seconds');
+    addResult('Frames sampled', result.sampledFrames);
+  }
   if (typeof result.message === 'string') addResult('Details', result.message);
   if (result.detected) {
     const statuses = { generated: 'Generated using AI', edited: 'Edited using AI', both: 'Generated and edited using AI' };
@@ -123,7 +135,7 @@ fileInput.addEventListener('change', () => {
 });
 
 function isAudioFile(file) {
-  return file?.name.toLowerCase().endsWith('.wav') ?? false;
+  return /\.(wav|mp3)$/i.test(file?.name ?? '');
 }
 
 function updateSurvey() {
@@ -184,7 +196,10 @@ form.addEventListener('submit', async event => {
       downloadUrl = URL.createObjectURL(await api.download(job.id));
       download.href = downloadUrl;
       download.download = `watermarked-${file.name}`;
-      if (!isAudioFile(file)) {
+      if (/\.mp4$/i.test(file.name)) {
+        $('#video-preview').src = downloadUrl;
+        $('#video-preview').hidden = false;
+      } else if (!isAudioFile(file)) {
         $('#result-preview').src = downloadUrl;
         $('#result-preview').hidden = false;
       }

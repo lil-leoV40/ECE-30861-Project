@@ -1,0 +1,262 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="2040" viewBox="0 0 1800 2040" role="img" data-model="audio-detail" aria-label="Section 7.1 - Detailed audio processing">
+  <title>Section 7.1 - Detailed audio processing</title>
+  <rect width="1800" height="2040" fill="white" />
+  <defs>
+    <marker id="audio-detail-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#414a55" />
+    </marker>
+  </defs>
+  <text x="900" y="29" text-anchor="middle" font-family="Arial, sans-serif" font-size="23" font-weight="bold" fill="#252c35">
+    <tspan x="900" dy="0">Section 7.1 - Detailed audio processing</tspan>
+  </text>
+  <rect x="30" y="80" width="230" height="95" fill="#f4f7fc" stroke="#8291a8" stroke-width="1.6" />
+  <text x="145.0" y="122.53" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#252c35">
+    <tspan x="145.0" dy="0">Client</tspan>
+    <tspan x="145.0" dy="18.900000000000002">Web UI or API client</tspan>
+  </text>
+  <rect x="310" y="80" width="420" height="95" fill="#f4f7fc" stroke="#8291a8" stroke-width="1.6" />
+  <text x="520.0" y="113.08" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#252c35">
+    <tspan x="520.0" dy="0">Flask Web API</tspan>
+    <tspan x="520.0" dy="18.900000000000002">Root routes and /system prefix</tspan>
+    <tspan x="520.0" dy="18.900000000000002">mounted by wsgi.py</tspan>
+  </text>
+  <polyline points="260,127 310,127" fill="none" stroke="#414a55" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <rect x="810" y="55" width="960" height="145" fill="#f4f7fc" stroke="#8291a8" stroke-width="1.6" />
+  <text x="1290.0" y="103.63000000000001" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#252c35">
+    <tspan x="1290.0" dy="0">Endpoint routing</tspan>
+    <tspan x="1290.0" dy="18.900000000000002">POST /watermark-jobs -&gt; embedding | POST /detect -&gt; detection</tspan>
+    <tspan x="1290.0" dy="18.900000000000002">GET /watermark-jobs/{id} -&gt; poll status</tspan>
+    <tspan x="1290.0" dy="18.900000000000002">GET /watermark-jobs/{id}/result -&gt; download | GET /health -&gt; 200</tspan>
+  </text>
+  <polyline points="730,127 810,127" fill="none" stroke="#414a55" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <polyline points="520,175 520,225 310,225 310,350" fill="none" stroke="#414a55" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <polyline points="520,225 1270,225 1270,350" fill="none" stroke="#414a55" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <rect x="30" y="300" width="850" height="1710" fill="#fbf0ff" stroke="#d414ad" stroke-width="1.8" />
+  <rect x="30" y="255" width="850" height="34" fill="#d414ad" stroke="#d414ad" stroke-width="1.6" />
+  <text x="455.0" y="277.12" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="white">
+    <tspan x="455.0" dy="0">REQ-01 / AC-01: WATERMARK GENERATION</tspan>
+  </text>
+  <rect x="920" y="300" width="850" height="1710" fill="#f3f1ff" stroke="#6652ff" stroke-width="1.8" />
+  <rect x="920" y="255" width="850" height="34" fill="#6652ff" stroke="#6652ff" stroke-width="1.6" />
+  <text x="1345.0" y="277.12" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="normal" fill="white">
+    <tspan x="1345.0" dy="0">REQ-04 / AC-04: AUDIO WATERMARK DETECTION</tspan>
+  </text>
+  <rect x="80" y="350" width="460" height="85" fill="#e0f3ff" stroke="#8291a8" stroke-width="1.6" />
+  <text x="310.0" y="387.53000000000003" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#252c35">
+    <tspan x="310.0" dy="0">POST /watermark-jobs</tspan>
+    <tspan x="310.0" dy="18.900000000000002">multipart/form-data: WAV or MP3 file</tspan>
+  </text>
+  <rect x="80" y="475" width="460" height="155" fill="white" stroke="#8291a8" stroke-width="1.6" />
+  <text x="310.0" y="519.1800000000001" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#252c35">
+    <tspan x="310.0" dy="0">Validate input</tspan>
+    <tspan x="310.0" dy="18.900000000000002">File present, non-empty, &lt;=100 MB</tspan>
+    <tspan x="310.0" dy="18.900000000000002">Actual format matches WAV/MP3 extension</tspan>
+    <tspan x="310.0" dy="18.900000000000002">One mono/stereo audio track</tspan>
+    <tspan x="310.0" dy="18.900000000000002">PCM WAV samples complete and readable</tspan>
+  </text>
+  <polyline points="310,435 310,475" fill="none" stroke="#414a55" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <rect x="80" y="680" width="460" height="85" fill="white" stroke="#8291a8" stroke-width="1.6" />
+  <text x="310.0" y="708.08" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#252c35">
+    <tspan x="310.0" dy="0">Save temporary upload</tspan>
+    <tspan x="310.0" dy="18.900000000000002">Create SQLite job: queued</tspan>
+    <tspan x="310.0" dy="18.900000000000002">Submit background task</tspan>
+  </text>
+  <polyline points="310,630 310,680" fill="none" stroke="#414a55" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <rect x="80" y="815" width="460" height="100" fill="white" stroke="#8291a8" stroke-width="1.6" />
+  <text x="310.0" y="850.58" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#252c35">
+    <tspan x="310.0" dy="0">Set job status: processing</tspan>
+    <tspan x="310.0" dy="18.900000000000002">Decode to 44.1 kHz, 16-bit PCM WAV</tspan>
+    <tspan x="310.0" dy="18.900000000000002">Reject decoded audio exceeding 200 MB</tspan>
+  </text>
+  <polyline points="310,765 310,815" fill="none" stroke="#414a55" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <rect x="590" y="485" width="260" height="115" fill="#fff0f0" stroke="#f04444" stroke-width="1.6" />
+  <text x="720.0" y="520.3349999999999" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#252c35">
+    <tspan x="720.0" dy="0">INPUT ERROR</tspan>
+    <tspan x="720.0" dy="17.55">400: missing, empty, or invalid input</tspan>
+    <tspan x="720.0" dy="17.55">413: oversized upload</tspan>
+    <tspan x="720.0" dy="17.55">415: unsupported format</tspan>
+  </text>
+  <polyline points="540,550 590,550" fill="none" stroke="#e52b35" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <text x="565" y="539" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#e52b35">
+    <tspan x="565" dy="0">Invalid</tspan>
+  </text>
+  <rect x="590" y="680" width="260" height="80" fill="#e2f1ff" stroke="#8291a8" stroke-width="1.6" />
+  <text x="720.0" y="715.385" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#252c35">
+    <tspan x="720.0" dy="0">202 Accepted + job ID</tspan>
+    <tspan x="720.0" dy="17.55">Poll GET /watermark-jobs/{id}</tspan>
+  </text>
+  <rect x="590" y="1110" width="260" height="135" fill="#edf3f8" stroke="#8291a8" stroke-width="1.6" />
+  <text x="720.0" y="1146.5600000000002" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#252c35">
+    <tspan x="720.0" dy="0">SQLite job state</tspan>
+    <tspan x="720.0" dy="17.55">queued -&gt; processing</tspan>
+    <tspan x="720.0" dy="17.55">-&gt; completed / failed</tspan>
+    <tspan x="720.0" dy="17.55">Queued/processing: poll again</tspan>
+    <tspan x="720.0" dy="17.55">Failed: display job error</tspan>
+  </text>
+  <rect x="590" y="1275" width="260" height="120" fill="#edf3f8" stroke="#8291a8" stroke-width="1.6" />
+  <text x="720.0" y="1306.4399999999998" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="normal" fill="#252c35">
+    <tspan x="720.0" dy="0">Download result</tspan>
+    <tspan x="720.0" dy="16.200000000000003">GET /watermark-jobs/{id}/result</tspan>
+    <tspan x="720.0" dy="16.200000000000003">200: processed media</tspan>
+    <tspan x="720.0" dy="16.200000000000003">409: not completed</tspan>
+    <tspan x="720.0" dy="16.200000000000003">404: job or file missing</tspan>
+  </text>
+  <polyline points="540,722 590,722" fill="none" stroke="#1780e8" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <rect x="590" y="805" width="260" height="115" fill="#fff0f0" stroke="#f04444" stroke-width="1.6" />
+  <text x="720.0" y="849.11" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#252c35">
+    <tspan x="720.0" dy="0">BACKGROUND FAILURE</tspan>
+    <tspan x="720.0" dy="17.55">Tool error or unexpected failure</tspan>
+    <tspan x="720.0" dy="17.55">Delete output; mark job failed</tspan>
+  </text>
+  <polyline points="540,865 590,865" fill="none" stroke="#e52b35" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <text x="565" y="854" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#e52b35">
+    <tspan x="565" dy="0">Failure</tspan>
+  </text>
+  <polyline points="310,915 310,955" fill="none" stroke="#414a55" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <polygon points="310.0,955 540,1010.0 310.0,1065 80,1010.0" fill="#fff0c4" stroke="#d99800" stroke-width="1.8" />
+  <text x="310.0" y="1005.05" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#252c35">
+    <tspan x="310.0" dy="0">Does audiowmark recover</tspan>
+    <tspan x="310.0" dy="18.900000000000002">the application's existing message?</tspan>
+  </text>
+  <polyline points="80,1010 55,1010 55,1100 190,1100 190,1130" fill="none" stroke="#079447" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <text x="90" y="1090" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#079447">
+    <tspan x="90" dy="0">Yes</tspan>
+  </text>
+  <polyline points="540,1010 565,1010 565,1100 455,1100 455,1130" fill="none" stroke="#e52b35" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <text x="530" y="1090" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#e52b35">
+    <tspan x="530" dy="0">No</tspan>
+  </text>
+  <rect x="80" y="1130" width="220" height="85" fill="white" stroke="#8291a8" stroke-width="1.6" />
+  <text x="190.0" y="1167.885" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#252c35">
+    <tspan x="190.0" dy="0">Copy original encoded file</tspan>
+    <tspan x="190.0" dy="17.55">without re-encoding</tspan>
+  </text>
+  <rect x="345" y="1130" width="220" height="100" fill="white" stroke="#8291a8" stroke-width="1.6" />
+  <text x="455.0" y="1166.6100000000001" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#252c35">
+    <tspan x="455.0" dy="0">Embed application's</tspan>
+    <tspan x="455.0" dy="17.55">128-bit message</tspan>
+    <tspan x="455.0" dy="17.55">audiowmark; strength 10</tspan>
+  </text>
+  <polyline points="455,1230 455,1270" fill="none" stroke="#414a55" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <rect x="345" y="1270" width="220" height="100" fill="white" stroke="#8291a8" stroke-width="1.6" />
+  <text x="455.0" y="1306.6100000000001" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#252c35">
+    <tspan x="455.0" dy="0">Save marked audio</tspan>
+    <tspan x="455.0" dy="17.55">WAV: marked PCM WAV</tspan>
+    <tspan x="455.0" dy="17.55">MP3: encode at 192 kbps</tspan>
+  </text>
+  <polyline points="190,1215 190,1400 310,1400" fill="none" stroke="#414a55" stroke-width="1.8" />
+  <polyline points="455,1370 455,1400 310,1400" fill="none" stroke="#414a55" stroke-width="1.8" />
+  <polyline points="310,1400 310,1430" fill="none" stroke="#414a55" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <rect x="80" y="1430" width="460" height="100" fill="white" stroke="#8291a8" stroke-width="1.6" />
+  <text x="310.0" y="1465.58" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#252c35">
+    <tspan x="310.0" dy="0">Verify FINAL saved output</tspan>
+    <tspan x="310.0" dy="18.900000000000002">Check output size &lt;=100 MB</tspan>
+    <tspan x="310.0" dy="18.900000000000002">Decode WAV/MP3 and run audiowmark</tspan>
+  </text>
+  <polyline points="310,1530 310,1570" fill="none" stroke="#414a55" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <polygon points="310.0,1570 540,1625.0 310.0,1680 80,1625.0" fill="#fff0c4" stroke="#d99800" stroke-width="1.8" />
+  <text x="310.0" y="1620.05" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#252c35">
+    <tspan x="310.0" dy="0">Does a recovered message match</tspan>
+    <tspan x="310.0" dy="18.900000000000002">the expected application message?</tspan>
+  </text>
+  <polyline points="80,1625 55,1625 55,1720 190,1720 190,1750" fill="none" stroke="#079447" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <text x="90" y="1710" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#079447">
+    <tspan x="90" dy="0">Yes</tspan>
+  </text>
+  <polyline points="540,1625 565,1625 565,1720 455,1720 455,1750" fill="none" stroke="#e52b35" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <text x="530" y="1710" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#e52b35">
+    <tspan x="530" dy="0">No</tspan>
+  </text>
+  <rect x="80" y="1750" width="220" height="85" fill="#e2f8e5" stroke="#079447" stroke-width="1.6" />
+  <text x="190.0" y="1787.53" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#252c35">
+    <tspan x="190.0" dy="0">Set job status:</tspan>
+    <tspan x="190.0" dy="18.900000000000002">completed</tspan>
+  </text>
+  <rect x="345" y="1750" width="220" height="85" fill="#fff0f0" stroke="#e52b35" stroke-width="1.6" />
+  <text x="455.0" y="1787.885" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#252c35">
+    <tspan x="455.0" dy="0">Delete output</tspan>
+    <tspan x="455.0" dy="17.55">Set job status: failed</tspan>
+  </text>
+  <rect x="80" y="1880" width="770" height="85" fill="white" stroke="#8291a8" stroke-width="1.6" />
+  <text x="465.0" y="1917.53" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#252c35">
+    <tspan x="465.0" dy="0">Audio payload: fixed public 128-bit application message</tspan>
+    <tspan x="465.0" dy="18.900000000000002">Audio does not encode the image/video survey payload</tspan>
+  </text>
+  <rect x="1040" y="350" width="460" height="85" fill="#e0f3ff" stroke="#8291a8" stroke-width="1.6" />
+  <text x="1270.0" y="387.53000000000003" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#252c35">
+    <tspan x="1270.0" dy="0">POST /detect</tspan>
+    <tspan x="1270.0" dy="18.900000000000002">multipart/form-data: WAV or MP3 file</tspan>
+  </text>
+  <rect x="1040" y="475" width="460" height="155" fill="white" stroke="#8291a8" stroke-width="1.6" />
+  <text x="1270.0" y="528.63" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#252c35">
+    <tspan x="1270.0" dy="0">Validate input</tspan>
+    <tspan x="1270.0" dy="18.900000000000002">File present, non-empty, &lt;=100 MB</tspan>
+    <tspan x="1270.0" dy="18.900000000000002">Matching format; mono/stereo track</tspan>
+    <tspan x="1270.0" dy="18.900000000000002">Check PCM WAV data integrity</tspan>
+  </text>
+  <polyline points="1270,435 1270,475" fill="none" stroke="#414a55" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <rect x="1040" y="680" width="460" height="100" fill="white" stroke="#8291a8" stroke-width="1.6" />
+  <text x="1270.0" y="715.58" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#252c35">
+    <tspan x="1270.0" dy="0">Save temporary upload</tspan>
+    <tspan x="1270.0" dy="18.900000000000002">Decode to 44.1 kHz, 16-bit PCM WAV</tspan>
+    <tspan x="1270.0" dy="18.900000000000002">Decoded size &lt;=200 MB</tspan>
+  </text>
+  <polyline points="1270,630 1270,680" fill="none" stroke="#414a55" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <rect x="1040" y="830" width="460" height="100" fill="white" stroke="#8291a8" stroke-width="1.6" />
+  <text x="1270.0" y="865.58" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#252c35">
+    <tspan x="1270.0" dy="0">Run audiowmark detection</tspan>
+    <tspan x="1270.0" dy="18.900000000000002">Read candidate messages</tspan>
+    <tspan x="1270.0" dy="18.900000000000002">from its JSON report</tspan>
+  </text>
+  <polyline points="1270,780 1270,830" fill="none" stroke="#414a55" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <rect x="1510" y="485" width="260" height="115" fill="#fff0f0" stroke="#f04444" stroke-width="1.6" />
+  <text x="1640.0" y="520.3349999999999" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#252c35">
+    <tspan x="1640.0" dy="0">INPUT ERROR</tspan>
+    <tspan x="1640.0" dy="17.55">400: missing, empty, or invalid input</tspan>
+    <tspan x="1640.0" dy="17.55">413: oversized upload</tspan>
+    <tspan x="1640.0" dy="17.55">415: unsupported format</tspan>
+  </text>
+  <polyline points="1500,550 1510,550" fill="none" stroke="#e52b35" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <text x="1536" y="468" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#e52b35">
+    <tspan x="1536" dy="0">Invalid</tspan>
+  </text>
+  <rect x="1510" y="805" width="260" height="115" fill="#fff0f0" stroke="#f04444" stroke-width="1.6" />
+  <text x="1640.0" y="849.11" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#252c35">
+    <tspan x="1640.0" dy="0">PROCESSING ERROR</tspan>
+    <tspan x="1640.0" dy="17.55">500: tool unavailable or</tspan>
+    <tspan x="1640.0" dy="17.55">unexpected processing failure</tspan>
+  </text>
+  <polyline points="1500,880 1510,880" fill="none" stroke="#e52b35" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <text x="1541" y="789" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#e52b35">
+    <tspan x="1541" dy="0">Failure</tspan>
+  </text>
+  <polyline points="1270,930 1270,980" fill="none" stroke="#414a55" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <polygon points="1270.0,980 1500,1040.0 1270.0,1100 1040,1040.0" fill="#fff0c4" stroke="#d99800" stroke-width="1.8" />
+  <text x="1270.0" y="1035.05" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#252c35">
+    <tspan x="1270.0" dy="0">Does any recovered candidate</tspan>
+    <tspan x="1270.0" dy="18.900000000000002">match the application's message?</tspan>
+  </text>
+  <polyline points="1040,1040 980,1040 980,1190 1135,1190 1135,1220" fill="none" stroke="#079447" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <text x="1015" y="1180" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#079447">
+    <tspan x="1015" dy="0">Yes</tspan>
+  </text>
+  <polyline points="1500,1040 1560,1040 1560,1190 1550,1190 1550,1220" fill="none" stroke="#e52b35" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
+  <text x="1590" y="1180" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#e52b35">
+    <tspan x="1590" dy="0">No</tspan>
+  </text>
+  <rect x="960" y="1220" width="350" height="145" fill="#e2f8e5" stroke="#079447" stroke-width="1.6" />
+  <text x="1135.0" y="1268.63" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#252c35">
+    <tspan x="1135.0" dy="0">200 OK</tspan>
+    <tspan x="1135.0" dy="18.900000000000002">detected: true</tspan>
+    <tspan x="1135.0" dy="18.900000000000002">confidence: 1.0</tspan>
+    <tspan x="1135.0" dy="18.900000000000002">mediaKind: audio</tspan>
+  </text>
+  <rect x="1375" y="1220" width="350" height="145" fill="#fff0f0" stroke="#e52b35" stroke-width="1.6" />
+  <text x="1550.0" y="1268.63" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="normal" fill="#252c35">
+    <tspan x="1550.0" dy="0">200 OK</tspan>
+    <tspan x="1550.0" dy="18.900000000000002">detected: false</tspan>
+    <tspan x="1550.0" dy="18.900000000000002">confidence: 0.0</tspan>
+    <tspan x="1550.0" dy="18.900000000000002">mediaKind: audio</tspan>
+  </text>
+</svg>

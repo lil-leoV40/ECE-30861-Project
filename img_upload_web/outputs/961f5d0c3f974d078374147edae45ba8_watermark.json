@@ -1,0 +1,16 @@
+{
+  "ai_status": "edited",
+  "ai_tools": [
+    "unknown"
+  ],
+  "decoded": {
+    "ai_status": 2,
+    "ai_count": 1,
+    "ai_codes": [
+      0
+    ]
+  },
+  "payload_hex": "020100000000c16a29182df2c086",
+  "payload_bytes": 14,
+  "payload_bits": 112
+}
