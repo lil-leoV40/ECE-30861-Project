@@ -8,12 +8,12 @@
 </head>
 <body>
   <main>
-    <h1>AI Media Watermarking</h1><p><strong>Image and audio watermarking</strong></p>
-    <p>Upload an image or audio recording to embed or detect a watermark.</p>
+    <h1>AI Media Watermarking</h1><p><strong>Image, audio, and MP4 watermarking</strong></p>
+    <p>Upload an image, audio recording, or MP4 video to embed or detect a watermark.</p>
     <form id="watermark-form">
       <label for="media-file">Media file</label>
-      <input id="media-file" type="file" accept=".png,.jpg,.jpeg,.wav,.mp3" aria-describedby="file-help file-details error" required>
-      <small id="file-help">PNG, JPEG, PCM WAV, or MP3. Maximum file size: 100 MB. Images must not exceed 20 megapixels. Audio must be mono or stereo. Very short or silent recordings may fail watermarking.</small>
+      <input id="media-file" type="file" accept=".png,.jpg,.jpeg,.wav,.mp3,.mp4" aria-describedby="file-help file-details error" required>
+      <small id="file-help">PNG, JPEG, PCM WAV, MP3, or MP4. Maximum file size: 100 MB. Images must not exceed 20 megapixels. Audio must be mono or stereo. Very short or silent recordings may fail watermarking. MP4 prototype: up to 30 seconds, 60 fps, up to 4K (4096×2160 or portrait equivalent), constant frame rate, even dimensions of at least 96 pixels, one video track and at most one mono/stereo audio track. Picture watermark verification is always required. Both marks are required for non-silent audio in clips at least 5 seconds long; shorter or silent audio is reported separately.</small>
       <p id="file-details">No file selected.</p>
       <label for="operation">Operation</label>
       <select id="operation">
@@ -24,7 +24,7 @@
         <legend>AI usage information</legend>
 
         <label for="ai-status">
-          Was this image generated or edited using AI?
+          Was this image or video generated or edited using AI?
         </label>
 
         <select id="ai-status" required>
@@ -46,8 +46,8 @@
         <label><input type="checkbox" name="ai_tools" value="other"> Other</label>
 
         <small>
-          This prototype records AI-generated or AI-edited images only.
-          This information is supplied by the person embedding the watermark; it is not independent proof of how the image was created.
+          This prototype records AI-generated or AI-edited images and videos only.
+          This information is supplied by the person embedding the watermark; it is not independent proof of how the media was created.
         </small>
       </fieldset>
       <button id="submit-button" type="submit" disabled>Submit</button>
@@ -56,7 +56,7 @@
     <p id="error" role="alert" hidden></p>
     <section id="results" aria-labelledby="results-heading" hidden>
       <h2 id="results-heading">Results</h2>
-      <img id="result-preview" alt="Processed image containing a machine-readable watermark" style="max-width:100%;max-height:500px" hidden><dl id="detection-results"></dl>
+      <img id="result-preview" alt="Processed image containing a machine-readable watermark" style="max-width:100%;max-height:500px" hidden><video id="video-preview" controls playsinline style="max-width:100%;max-height:500px" hidden></video><dl id="detection-results"></dl>
       <p id="detection-note" hidden>Detection looks for this application’s supported watermark. No watermark found does not establish whether AI was used. The confidence score measures consistency of extracted bits, not the probability that an image is AI-generated.</p>
       <a id="download-link" hidden>Download processed file</a>
     </section>

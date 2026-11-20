@@ -13,7 +13,15 @@ info:
     - On this branch, /detect returns the lowercase hex encoding of the
       14-byte payload constructed from the supplied ai_status and ai_tools.
     - This branch uses a custom survey payload, not arbitrary input text.
-      Audio and video remain planned; the current backend supports images only.
+      PNG/JPEG and WAV/MP3 are implemented. This branch adds a bounded MP4 prototype.
+    - MP4: maximum 30 seconds, 60 fps, 1800 frames, up to 4096x2160 or portrait equivalent,
+      even dimensions at least 96x96, constant frame rate, no rotation or extra tracks.
+      An optional mono/stereo audio track must start at zero and span the video.
+      Visual verification samples up to five frames and requires a CRC/ECC-valid
+      message from individual or majority-voted frame evidence, without conflicting valid messages. Non-silent audio in videos
+      at least five seconds long must also pass detection in the final MP4.
+      Absent, silent, and shorter audio do not block picture-only success; audio
+      detection is always reported separately. Failed verification prevents download.
     - A file that was never watermarked SHOULD return `detected: false`.
     - Unsupported file types MUST return 415; files over the size limit MUST return 413.
 
@@ -241,7 +249,7 @@ components:
         file:
           type: string
           format: binary
-          description: "Implemented: PNG, JPG, JPEG. Planned: WAV, MP3, MP4. Max 100 MB."
+          description: "PNG, JPG, JPEG, WAV, MP3, and bounded MP4 prototype. Max 100 MB. See info.description for video limits."
         # This section was modified for this branch's custom payload format.
         ai_status:
           type: string
@@ -289,10 +297,33 @@ components:
           type: number
           minimum: 0
           maximum: 1
-          description: Mean normalized bit-vote consistency before ECC; not the probability of AI origin or watermark authenticity.
+          description: For images, mean normalized bit-vote consistency before ECC. For audio/video, binary match indicator. Not the probability of AI origin or watermark authenticity.
           example: 0.97
         mediaKind:
           $ref: '#/components/schemas/MediaKind'
+        visualDetected:
+          type: boolean
+          description: Video only; a consistent validated visual payload is recovered from individual or combined frame evidence.
+        audioPresent:
+          type: boolean
+          description: Video only; whether the MP4 has an audio track.
+        audioDetected:
+          type: [boolean, "null"]
+          description: Video only; null when no audio track exists.
+        audioRequired:
+          type: boolean
+          description: Video only; true for non-silent audio in clips at least five seconds long.
+        temporalRecovery:
+          type: boolean
+          description: Video only; true when combined frame votes recover a payload that individual frames could not validate.
+        sampledFrames:
+          type: integer
+          minimum: 1
+          maximum: 5
+        matchingFrames:
+          type: integer
+          minimum: 0
+          maximum: 5
         payload:
           type: [string, null]
           # This section was modified for this branch's custom payload format.

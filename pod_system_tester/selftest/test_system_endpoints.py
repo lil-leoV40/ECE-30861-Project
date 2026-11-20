@@ -72,7 +72,7 @@ def test_our_tester_against_our_system(system_app, serve, tester):
     assert audio_result["outcome"] == "error"
     assert audio_result["source"] == "system"
     assert "verification" in audio_result["message"].lower()
-    assert out["T-06"] == "fail"                               # video not implemented
+    assert out["T-06"] == "pass"  # MP4 now embeds and verifies both tracks for this fixture.
     # This section was modified for this branch's custom payload format.
     for tid in ("T-07", "T-08", "T-12", "T-13", "T-17", "T-22"):
         assert out[tid] == "pass", report["results"]

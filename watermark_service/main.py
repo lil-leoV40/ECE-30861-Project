@@ -1,4 +1,5 @@
 import os
+import shutil
 from pathlib import Path
 from werkzeug.exceptions import TooManyRequests
 from flask import (
@@ -36,6 +37,9 @@ from watermark_service.audio_watermark import (
     AUDIO_EXTENSIONS, AudioProcessingError, is_audio_file,
     validate_audio_upload, embed_audio, detect_audio,
 )
+from watermark_service.video_watermark import (
+    VideoProcessingError, is_video_file, validate_video_upload, embed_video, detect_video,
+)
 # TILL HERE
 
 
@@ -51,7 +55,7 @@ OUTPUT_FOLDER.mkdir(exist_ok=True)
 
 # Define allowed image extensions
 IMAGE_EXTENSIONS = {'png', 'jpg', 'jpeg'}
-ALLOWED_EXTENSIONS = IMAGE_EXTENSIONS | AUDIO_EXTENSIONS
+ALLOWED_EXTENSIONS = IMAGE_EXTENSIONS | AUDIO_EXTENSIONS | {"mp4"}
 
 # 100 MB per file; reserve 1 MB of request overhead for multipart fields.
 app = Flask(__name__)
@@ -111,7 +115,9 @@ def validate_image(file):
         raise ValueError("The image format does not match its extension.")
         
 def validate_media(file):
-    if is_audio_file(file.filename):
+    if is_video_file(file.filename):
+        validate_video_upload(file)
+    elif is_audio_file(file.filename):
         validate_audio_upload(file)
     else:
         validate_image(file)
@@ -236,6 +242,30 @@ def remove_file_safely(path):
         app.logger.exception("Could not remove file %s", path)
 
 
+def recover_interrupted_jobs():
+    """Fail abandoned jobs and remove only their own partial artifacts."""
+    records = fail_interrupted_jobs(return_records=True)
+    for record in records:
+        try:
+            identifier = str(UUID(record['id']))
+            output_name = record['output_name']
+            if (not output_name or '/' in output_name or '\\' in output_name
+                    or not output_name.startswith(identifier + '_')):
+                raise ValueError('Invalid interrupted-job filename')
+            remove_file_safely(OUTPUT_FOLDER / output_name)
+            for source in UPLOAD_FOLDER.glob(identifier + '_*'):
+                remove_file_safely(source)
+            # Each job owns its encoder scratch folder; completed jobs are untouched.
+            for scratch in OUTPUT_FOLDER.glob('.' + Path(output_name).stem + '-*'):
+                if scratch.is_symlink():
+                    remove_file_safely(scratch)
+                elif scratch.is_dir():
+                    shutil.rmtree(scratch)
+        except (ValueError, OSError):
+            app.logger.exception('Could not clean interrupted job %s', record['id'])
+    return len(records)
+
+
 # Try to record a failure even after another operation failed
 def mark_job_failed_safely(job_id, message):
     try:
@@ -251,7 +281,9 @@ def process_image_job(job_id, input_path, output_path, ai_status=None, ai_codes=
     try:
         update_job_status(job_id, "processing")
         # NEW
-        if is_audio_file(input_path.name):
+        if is_video_file(input_path.name):
+            embed_video(input_path, output_path, ai_status, ai_codes)
+        elif is_audio_file(input_path.name):
             embed_audio(input_path, output_path)
         else:
             service = WatermarkService()
@@ -274,9 +306,14 @@ def process_image_job(job_id, input_path, output_path, ai_status=None, ai_codes=
     except ValueError as error:
         remove_file_safely(output_path)
         mark_job_failed_safely(
-            job_id, str(error) if is_audio_file(input_path.name)
+            job_id, str(error) if is_audio_file(input_path.name) or is_video_file(input_path.name)
             else "Could not process and verify the uploaded media."
         )
+
+    except VideoProcessingError as error:
+        app.logger.exception("Video processing failed for job %s", job_id)
+        remove_file_safely(output_path)
+        mark_job_failed_safely(job_id, str(error))
 
     except Exception:
         app.logger.exception(
@@ -307,7 +344,8 @@ def create_image_job(file, ai_status=None, ai_codes=None):
     job = {
         "id": job_id,
         "status": "queued",
-        "mediaKind": "audio" if extension in AUDIO_EXTENSIONS else "image",
+        "mediaKind": ("video" if extension == "mp4" else
+                      "audio" if extension in AUDIO_EXTENSIONS else "image"),
         "createdAt": datetime.now(timezone.utc).isoformat()
     }
 
@@ -378,18 +416,18 @@ def create_watermark_job():
     if not allowed_file(file.filename):
         return jsonify({
             "code": "unsupported_media_type",
-            "message": "Supported files are PNG, JPEG, WAV, and MP3."
+            "message": "Supported files are PNG, JPEG, WAV, MP3, and MP4."
         }), 415
 
     try:
         validate_media(file)
-    except AudioProcessingError:
+    except (AudioProcessingError, VideoProcessingError):
         app.logger.exception("Audio validation failed")
-        return jsonify(code="processing_failed", message="Audio processing is unavailable. Try again later."), 500
+        return jsonify(code="processing_failed", message="Media processing is unavailable or this MP4 could not be decoded. Try again later."), 500
     except (UnidentifiedImageError, OSError, SyntaxError, ValueError, EOFError, Image.DecompressionBombError) as error:
         return jsonify({
             "code": "bad_request",
-            "message": str(error) if is_audio_file(file.filename) else "Upload a valid PNG or JPEG image matching its extension."
+            "message": str(error) if is_audio_file(file.filename) or is_video_file(file.filename) else "Upload a valid PNG or JPEG image matching its extension."
         }), 400
 
     # NEW
@@ -441,20 +479,21 @@ def detect_watermark():
     if file_size > MAX_FILE_SIZE:
         return jsonify(code="payload_too_large", message="The file exceeds the 100 MB limit."), 413
     if not allowed_file(file.filename):
-        return jsonify(code="unsupported_media_type", message="Supported files are PNG, JPEG, WAV, and MP3."), 415
+        return jsonify(code="unsupported_media_type", message="Supported files are PNG, JPEG, WAV, MP3, and MP4."), 415
     try:
         validate_media(file)
-    except AudioProcessingError:
+    except (AudioProcessingError, VideoProcessingError):
         app.logger.exception("Audio validation failed")
-        return jsonify(code="processing_failed", message="Audio processing is unavailable. Try again later."), 500
+        return jsonify(code="processing_failed", message="Media processing is unavailable or this MP4 could not be decoded. Try again later."), 500
     except (UnidentifiedImageError, OSError, SyntaxError, ValueError, EOFError, Image.DecompressionBombError) as error:
-        message = str(error) if is_audio_file(file.filename) else "Upload a valid PNG or JPEG image matching its extension."
+        message = str(error) if is_audio_file(file.filename) or is_video_file(file.filename) else "Upload a valid PNG or JPEG image matching its extension."
         return jsonify(code="bad_request", message=message), 400
 
     input_path = UPLOAD_FOLDER / f"detect_{uuid4().hex}_{secure_filename(file.filename)}"
     try:
         file.save(input_path)
-        result = (detect_audio(input_path) if is_audio_file(input_path.name)
+        result = (detect_video(input_path) if is_video_file(input_path.name)
+                  else detect_audio(input_path) if is_audio_file(input_path.name)
                   else WatermarkService().detect(input_path))
         return jsonify(result), 200
     except ValueError as error:
@@ -592,7 +631,7 @@ def run_cleanup_loop():
             break
 
 if __name__ == "__main__":
-    interrupted_count = fail_interrupted_jobs()
+    interrupted_count = recover_interrupted_jobs()
 
     app.logger.info(
         "Marked %s interrupted jobs as failed.",
@@ -633,7 +672,7 @@ def hosted_headers(response):
 
 # Gunicorn imports this module; __main__ initialization would never run there.
 if __name__ != "__main__":
-    fail_interrupted_jobs()
+    recover_interrupted_jobs()
     Thread(target=run_cleanup_loop, daemon=True).start()
 
 # Bound the hosted upload queue and temporary storage.

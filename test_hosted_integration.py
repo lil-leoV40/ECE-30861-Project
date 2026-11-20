@@ -18,7 +18,8 @@ class UploadTests(unittest.TestCase):
    self.assertIsNotNone(ImageChops.difference(image.convert('RGB'),original).getbbox())
  def test_rejections(self):
   self.assertEqual(self.client.post('/watermark-jobs').status_code,400)
-  self.assertEqual(self.client.post('/watermark-jobs',data={'file':(io.BytesIO(b'bad'),'file.mp4')}).status_code,415)
+  self.assertEqual(self.client.post('/watermark-jobs',data={'file':(io.BytesIO(b'bad'),'file.mp4')}).status_code,400)
+  self.assertEqual(self.client.post('/watermark-jobs',data={'file':(io.BytesIO(b'bad'),'file.gif')}).status_code,415)
   self.assertEqual(self.client.post('/watermark-jobs',data={'file':(io.BytesIO(b'bad'),'file.png')}).status_code,400)
   self.assertEqual(self.client.get('/watermark-jobs/missing').status_code,404)
   self.assertEqual(self.client.post('/detect').status_code,400)
