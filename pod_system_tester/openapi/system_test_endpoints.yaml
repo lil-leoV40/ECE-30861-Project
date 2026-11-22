@@ -43,7 +43,7 @@ paths:
         '500': {$ref: '#/components/responses/Error'}
   /test/report:
     get:
-      summary: Code coverage measured for this session (currently unavailable -> nulls)
+      summary: Code coverage measured for this session (ints; nulls + reason only if measurement is unavailable)
       parameters:
         - {name: session_id, in: query, required: true, schema: {type: string, minLength: 1}}
       responses:

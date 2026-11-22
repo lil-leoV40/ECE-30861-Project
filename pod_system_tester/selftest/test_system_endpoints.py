@@ -37,7 +37,30 @@ def test_setup_and_report_follow_the_spec(system_app):
     rep = c.get(f"/test/report?session_id={sid}")
     assert rep.status_code == 200
     code = rep.get_json()["coverage"]["code"]
-    assert code["covered"] is None and code["total"] is None and code["basis"]
+    assert type(code["covered"]) is int and type(code["total"]) is int and code["basis"]
+    assert 0 < code["covered"] <= code["total"]
+
+
+def test_report_counts_lines_run_during_the_session(system_app):
+    c = system_app.test_client()
+    sid = str(uuid.uuid4())
+    assert c.post("/test/setup", json={"session_id": sid}).status_code == 201
+    before = c.get(f"/test/report?session_id={sid}").get_json()["coverage"]["code"]
+    assert c.get("/watermark-jobs/not-a-real-job").status_code == 404
+    after = c.get(f"/test/report?session_id={sid}").get_json()["coverage"]["code"]
+    assert after["total"] == before["total"]
+    assert after["covered"] > before["covered"]
+
+
+def test_report_is_null_for_a_session_this_process_did_not_measure(system_app):
+    from watermark_service import code_coverage
+    c = system_app.test_client()
+    sid = str(uuid.uuid4())
+    assert c.post("/test/setup", json={"session_id": sid}).status_code == 201
+    code_coverage._sessions.pop(sid)          # as if the system had restarted
+    code = c.get(f"/test/report?session_id={sid}").get_json()["coverage"]["code"]
+    assert code["covered"] is None and code["total"] is None
+    assert "not available" in code["basis"]
 
 
 @pytest.mark.parametrize("body", [None, {}, {"session_id": ""}, {"session_id": 5},
@@ -77,7 +100,9 @@ def test_our_tester_against_our_system(system_app, serve, tester):
     for tid in ("T-07", "T-08", "T-12", "T-13", "T-17", "T-22"):
         assert out[tid] == "pass", report["results"]
     assert out["T-25"] == "pass"                                 # 413 for > 100 MB
-    assert report["coverage"]["code"]["covered"] is None
+    code = report["coverage"]["code"]                            # copied from our /test/report
+    assert type(code["covered"]) is int and type(code["total"]) is int
+    assert 0 < code["covered"] <= code["total"]
 
 
 # This section was modified for this branch's custom payload format.

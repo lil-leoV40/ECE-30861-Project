@@ -28,6 +28,7 @@ from watermark_service.job_store import (
     get_test_session
     # === END NEW ===
 )
+from watermark_service import code_coverage
 import sqlite3
 import json  # === NEW (cross-team testing): store setup data as text ===
 
@@ -141,8 +142,10 @@ def health():
 #   No reset or cleanup of jobs is needed; normal job expiry still applies.
 # * Setup finishes immediately, so /test/report never needs to return
 #   409 "preparation still in progress".
-# * We do not measure code coverage yet, so coverage.code is null with an
-#   explanation (the spec says to use null, never zero, when unavailable).
+# * Code coverage comes from code_coverage.py (coverage.py underneath):
+#   covered/total are ints counting executable lines of watermark_service.
+#   If measurement is unavailable they are null with an explanation (the
+#   spec says to use null, never zero, when unavailable).
 # * Testers may send an "X-Test-Session-Id" header on project requests.
 #   We currently ignore it; it is there so a future version could link
 #   jobs to sessions (for per-session coverage) without changing testers.
@@ -198,6 +201,7 @@ def test_setup():
         return test_error(409, "conflict",
                           "This session_id already exists.")
 
+    code_coverage.begin_session(session_id)
     return jsonify({"session_id": session_id}), 201
 
 
@@ -221,14 +225,7 @@ def test_report():
 
     return jsonify({
         "session_id": session_id,
-        "coverage": {
-            "code": {
-                "covered": None,
-                "total": None,
-                "basis": ("Source lines; target instrumentation unavailable "
-                          "(watermark_service does not measure code coverage yet)")
-            }
-        }
+        "coverage": {"code": code_coverage.session_report(session_id)}
     }), 200
 # === END NEW (cross-team testing) ============================================
 # =============================================================================
@@ -687,3 +684,7 @@ def create_image_job(file, ai_status=None, ai_codes=None):
         if hosted_capacity_reached():
             raise TooManyRequests('Upload service is busy. Try again later.')
         return original_create_image_job(file, ai_status, ai_codes)
+
+# Everything above has run: keep the lines executed while loading as the
+# code-coverage baseline for /test/report (see code_coverage.py).
+code_coverage.mark_system_loaded()

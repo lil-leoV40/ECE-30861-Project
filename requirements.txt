@@ -8,3 +8,5 @@ numpy
 opencv-python-headless
 PyWavelets
 reedsolo
+# Code coverage reported by GET /test/report (watermark_service/code_coverage.py)
+coverage==7.17.4
