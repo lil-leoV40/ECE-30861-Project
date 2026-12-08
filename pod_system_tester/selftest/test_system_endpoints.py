@@ -66,12 +66,9 @@ def test_our_tester_against_our_system(system_app, serve, tester):
     assert problems_in(report, suite.PLANNED_IDS) == []
     out = {x["test_id"]: x["outcome"] for x in report["results"]}
     assert out["T-01"] == out["T-02"] == out["T-03"] == "pass"   # PNG / JPEG work
-    # The fixed two-second tone is below reliable audiowmark message recovery.
-    # This verifies accurate reporting of that limitation, not AC-01 completion.
-    audio_result = next(x for x in report["results"] if x["test_id"] == "T-04")
-    assert audio_result["outcome"] == "error"
-    assert audio_result["source"] == "system"
-    assert "verification" in audio_result["message"].lower()
+    # This fixed two-second WAV succeeds at strength 20.
+    # Other short recordings may still fail verification.
+    assert out["T-04"] == "pass"
     assert out["T-06"] == "pass"  # MP4 now embeds and verifies both tracks for this fixture.
     # This section was modified for this branch's custom payload format.
     for tid in ("T-07", "T-08", "T-12", "T-13", "T-17", "T-22"):

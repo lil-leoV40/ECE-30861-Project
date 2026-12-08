@@ -1,4 +1,4 @@
-# Frontend requirements — Phase 4
+# Frontend requirements — Phase 6
 
 FE stands for frontend. These requirements describe required behavior, not a
 claim that it is already implemented or verified.
@@ -8,7 +8,7 @@ claim that it is already implemented or verified.
 | ID | Requirement |
 |---|---|
 | **FE-01 — File selection** | The frontend shall allow selection of one supported media file and display its filename and size. |
-| **FE-02 — Supported formats** | The frontend shall support PNG/JPEG images and WAV/MP3 audio. Video processing shall not be presented as available during Phase 4. |
+| **FE-02 — Supported formats** | The frontend shall support PNG/JPEG images, WAV/MP3 audio, and MP4 video. |
 | **FE-03 — File validation** | The frontend shall reject empty files and unsupported file extensions with clear text feedback. The backend shall remain responsible for validating actual file contents. |
 | **FE-04 — File-size limit** | The frontend shall accept files up to **100 MB** and display an error for larger files. |
 
@@ -16,11 +16,11 @@ claim that it is already implemented or verified.
 
 | ID | Requirement |
 |---|---|
-| **FE-05 — Operation selection** | The frontend shall allow users to choose watermark embedding or detection for supported images and audio. |
+| **FE-05 — Operation selection** | The frontend shall allow users to choose watermark embedding or detection for supported images, audio, and video. |
 | **FE-06 — Submission controls** | Submit shall remain disabled until a valid file is selected. During a request, the frontend shall prevent duplicate submissions and changes to the selected file or operation. |
 | **FE-07 — API communication** | The frontend shall submit files using the agreed API paths and request formats. Users shall not need to enter a backend URL, API key, or AI model name. |
 | **FE-08 — Processing feedback** | The frontend shall display meaningful submission, queued, processing, completion, and failure states. No initial “Waiting for submission” message shall be displayed. |
-| **FE-09 — Detection results** | The frontend shall display whether a watermark was detected, the returned confidence, and the media type. A negative detection shall be treated as a valid result rather than a request failure. |
+| **FE-09 — Detection results** | The frontend shall display whether a watermark was detected and the media type. A negative detection shall be treated as a valid result rather than a request failure. |
 | **FE-10 — Verified output** | The frontend shall offer a download only after the backend reports the job as `completed` and successfully returns the processed file. |
 | **FE-11 — Downloads** | The frontend shall provide the backend-produced file without modifying its contents or misrepresenting its format. |
 
