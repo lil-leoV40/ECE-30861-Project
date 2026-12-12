@@ -20,6 +20,12 @@ Test plan (always run in this order, each reported exactly once):
               detect), 400 missing file, 400 more than four AI tools,
               404 unknown job (status and result), 413 file > 100 MB
 
+Coverage rules (spec "Coverage fields"; see exercised() and evaluated()):
+  component - components the target ran for at least one test. A 4xx
+              rejection (e.g. 415 for MP4) means that component never ran.
+  system    - criteria evaluated by at least one test that reached pass or
+              fail. Errors "prevent evaluation", so they never count.
+
 Outcome rules (from the testing spec):
   pass  - behavior matches expectations (including an EXPECTED project error)
   fail  - we got a response we could judge, and it was wrong
@@ -127,6 +133,11 @@ def skipped(message):
     return {"outcome": "skip", "message": message}
 
 
+# Internal key a test may add to its result: the components the target really
+# ran for it (when fewer than the plan lists). Never sent in a report.
+REACHED = "_reached_components"
+
+
 def short(text, limit=200):
     text = " ".join(str(text).split())
     return text if len(text) <= limit else text[:limit] + "..."
@@ -149,6 +160,18 @@ def wrong_status(resp, expected, what):
     if resp.status_code >= 500:
         return err("system", text)
     return bad(text)
+
+
+def rejected_if_4xx(resp, result):
+    """
+    Mark a result whose request the target turned away with a 4xx answer, e.g.
+    415 for an MP4 it does not support. The media component (video watermarking,
+    detection, ...) never ran, so it must not count as exercised. The mark is
+    internal: run_suite removes it before the result goes into the report.
+    """
+    if 400 <= resp.status_code < 500:
+        return {**result, REACHED: []}
+    return result
 
 
 def json_object(resp):
@@ -213,7 +236,8 @@ def embed_and_download(ctx, fmt):
                            files={"file": (spec["sample"], original, spec["mime"])},
                            data=form)
     if resp.status_code != 202:
-        return None, wrong_status(resp, 202, f"POST /watermark-jobs ({fmt.upper()})")
+        return None, rejected_if_4xx(
+            resp, wrong_status(resp, 202, f"POST /watermark-jobs ({fmt.upper()})"))
     job = json_object(resp)
     problems = check_job_body(job, spec["kind"])
     if problems:
@@ -307,7 +331,7 @@ def judge_detection(ctx, resp, fmt, expected):
     if resp.status_code != 200:
         verdict = "unevaluable" if resp.status_code >= 500 else "wrong"
         ctx.samples.append((expected, verdict))
-        return wrong_status(resp, 200, f"POST /detect ({fmt.upper()})")
+        return rejected_if_4xx(resp, wrong_status(resp, 200, f"POST /detect ({fmt.upper()})"))
     body = json_object(resp)
     problems = []
     if body is None:
@@ -523,34 +547,61 @@ PLANNED_IDS = [tid for tid, *_ in PLAN]
 
 def exercised(result):
     """
-    DECISION: a test "exercised" its components/criteria if the target actually
-    answered it: outcome pass or fail, or an error whose source is the system.
-    Skipped tests, and errors from timeouts or tester bugs, did not exercise anything.
-    Coverage says what the tests reached, NOT whether the system was correct.
+    COMPONENT rule. DECISION (the pod spec does not define it): a test exercised
+    its components if the target processed its requests: outcome pass or fail,
+    or an error the system itself reported (5xx / failed job - the component
+    ran and broke). A component the target turned away with a 4xx (see
+    rejected_if_4xx) did not run. Skips, timeouts and tester bugs exercise nothing.
     """
     return result["outcome"] in ("pass", "fail") or \
         (result["outcome"] == "error" and result.get("source") == "system")
 
 
-def compute_coverage(results, code_coverage):
+def evaluated(result):
+    """
+    SYSTEM (criteria) rule, from the spec: count criteria the suite EVALUATED.
+    A test evaluates its criteria when it reaches a verdict, pass or fail.
+    An error is, by the spec's definition, a problem that "prevents
+    evaluation", so it does not count, whatever its source.
+    """
+    return result["outcome"] in ("pass", "fail")
+
+
+def compute_coverage(results, code_coverage, reached=None):
+    """
+    reached: {test_id: [components]} for tests whose request the target turned
+    away (see rejected_if_4xx); other tests count every component the plan lists.
+    Coverage says what the tests reached, NOT whether the system was correct.
+    """
+    reached = reached or {}
     by_id = {r["test_id"]: r for r in results}
     comps, crits = set(), set()
     for tid, _fn, test_comps, test_crits in PLAN:
-        if tid in by_id and exercised(by_id[tid]):
-            comps.update(test_comps)
+        result = by_id.get(tid)
+        if result is None:
+            continue
+        if exercised(result):
+            comps.update(reached.get(tid, test_comps))
+        if evaluated(result):
             crits.update(test_crits)
+    missing_comps = [k for k in COMPONENTS if k not in comps]
+    missing_crits = [k for k in CRITERIA if k not in crits]
     return {
         "code": code_coverage,
         "component": {
             "covered": len(comps), "total": len(COMPONENTS),
-            "basis": ("Components exercised by tests the target answered, out of the 7 parts "
+            "basis": ("Components the target ran for at least one test (a 4xx rejection, "
+                      "skip, timeout or tester error does not count), out of the 7 parts "
                       "named in the pod's Phase 2 architecture and behavioral models: "
-                      + "; ".join(f"{k} {v}" for k, v in COMPONENTS.items()))},
+                      + "; ".join(f"{k} {v}" for k, v in COMPONENTS.items())
+                      + ". Not exercised: " + (", ".join(missing_comps) or "none") + ".")},
         "system": {
             "covered": len(crits), "total": len(CRITERIA),
-            "basis": ("Acceptance criteria exercised by tests the target answered, out of "
-                      "the pod's Phase 2 criteria: "
-                      + "; ".join(f"{k} {v}" for k, v in CRITERIA.items()))},
+            "basis": ("Acceptance criteria evaluated by at least one test that reached a "
+                      "pass or fail verdict (errors prevent evaluation), out of the pod's "
+                      "Phase 2 criteria: "
+                      + "; ".join(f"{k} {v}" for k, v in CRITERIA.items())
+                      + ". Not evaluated: " + (", ".join(missing_crits) or "none") + ".")},
     }
 
 
@@ -628,6 +679,7 @@ def run_suite(session_id, target_url, on_progress=None, log=print):
     client = TargetClient(target_url, session_id, deadline)
     ctx = RunContext(client)
     results = []
+    reached = {}     # test_id -> components really run (see rejected_if_4xx)
     abort_reason = None
     unavailable = {"covered": None, "total": None,
                    "basis": "Source lines; not yet collected (the suite has not finished)."}
@@ -655,14 +707,18 @@ def run_suite(session_id, target_url, on_progress=None, log=print):
             log(traceback.format_exc())
             result = err("tester", f"Tester problem while running this test: "
                                    f"{type(exc).__name__}: {short(exc)}")
+        result = dict(result)
+        if REACHED in result:
+            reached[tid] = result.pop(REACHED)
         results.append({"test_id": tid, **result})
         if on_progress:
             on_progress(make_report(session_id, target_url, list(results),
-                                    compute_coverage(results, unavailable)))
+                                    compute_coverage(results, unavailable, reached)))
 
     if abort_reason:
         results = fill_after_abort(results, abort_reason)
 
     code = fetch_code_coverage(target_url, session_id)
-    report = make_report(session_id, target_url, results, compute_coverage(results, code))
+    report = make_report(session_id, target_url, results,
+                         compute_coverage(results, code, reached))
     return report, abort_reason is not None, abort_reason

@@ -65,3 +65,47 @@ this file.
 **Why:** Claude Code reads `CLAUDE.md` automatically at the start of each
 session, but it does not read `JOURNAL.md` unless told to. Without the
 pointer, later agents could miss the journaling rule.
+
+---
+
+## December 12, 2026, 3:19 PM EST: Change 1 - coverage counts only what was really exercised/evaluated
+
+**What:**
+
+- Changed `pod_system_tester/suite.py`:
+  - `system` coverage now counts an acceptance criterion only when a test that
+    checks it reached a `pass` or `fail` verdict (new `evaluated()`). Before,
+    an `error` with source `system` (for example a 5xx or a failed job) also
+    counted.
+  - `component` coverage no longer credits a media component when the target
+    turned the request away with a 4xx (new `rejected_if_4xx()`). For example,
+    a 415 for an MP4 upload no longer counts C-04 (video watermarking) as
+    exercised. 5xx answers and failed jobs still count: the component ran.
+  - Both `basis` strings now state the rule and list what was not covered.
+  - The internal marker is removed from each result before it is reported, so
+    results still carry only `test_id`, `outcome`, `message`, `source`.
+- Changed `pod_system_tester/mock_system.py`: new `no_video` mode that answers
+  415 to every MP4 (a system without video support).
+- Changed `pod_system_tester/selftest/test_tester.py`: three new self-tests
+  (errors are not evaluations; a 415 does not exercise the video component;
+  results carry only spec fields).
+
+**Why:** The student spec ("Coverage fields") defines system coverage as the
+criteria the suite *evaluated*, and defines an `error` outcome as a problem
+that *prevents evaluation*. Counting errors overstated coverage (the Nov 1 and
+Nov 22 reports showed 4/4 and 7/7 even when tests could not judge the system).
+
+**Decision to note:** a 4xx answer (such as 415 for MP4) is still a judged
+`fail`, so its criterion (AC-03) still counts as evaluated - the suite did
+evaluate video watermarking and found it missing. Only the component count
+drops. This can be flipped if the team reads the spec differently.
+
+**Verified:** baseline before the change was 41 passed / 1 failed self-tests;
+after it, 44 passed / 1 failed. The new tests failed before the fix and pass
+after it. The one failure in both runs is `test_our_tester_against_our_system`
+(T-04 WAV), which needs audiowmark/ffmpeg; they are not installed on this
+Windows machine, only in the Docker image. `scripts/tests`: 13 passed.
+
+**Known limit:** a report rebuilt after a tester crash (`app.abort_report`)
+does not know which tests were 4xx rejections, so its component count may be
+one or two higher than a normal run's.

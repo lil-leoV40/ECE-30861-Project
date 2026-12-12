@@ -12,7 +12,8 @@ of the uploaded bytes. Most PNG/JPEG/WAV/MP3/MP4 readers ignore trailing data.
 
 Run it:   python -m tester.mock_system            -> http://127.0.0.1:8002
           python -m tester.mock_system broken     -> a misbehaving version
-Modes:    good | broken | setup_fail | slow
+Modes:    good | broken | setup_fail | slow | no_video
+          (no_video answers 415 to every MP4, like a system without video support)
 """
 
 import sys
@@ -113,6 +114,8 @@ def create_mock_app(mode="good"):
                 return project_error(400, "bad_request", "Unsupported.")
             return project_error(415, "unsupported_media_type",
                                  f"Files of type {f.mimetype} are not supported.")
+        if mode == "no_video" and kind[1] == "video":   # a system without video support
+            return project_error(415, "unsupported_media_type", "Video is not supported.")
         data = f.read()
         if len(data) > MAX_FILE:
             return project_error(413, "payload_too_large", "The file exceeds the 100 MB limit.")
@@ -164,8 +167,10 @@ def create_mock_app(mode="good"):
         if kind is None:
             return project_error(415, "unsupported_media_type",
                                  f"Files of type {f.mimetype} are not supported.")
+        if mode == "no_video" and kind[1] == "video":
+            return project_error(415, "unsupported_media_type", "Video is not supported.")
         data = f.read()
-        found = MARK in data and mode != "broken"
+        found =MARK in data and mode != "broken"
         payload = None
         if found:
             payload = data.split(MARK, 1)[1].decode(errors="replace") or None

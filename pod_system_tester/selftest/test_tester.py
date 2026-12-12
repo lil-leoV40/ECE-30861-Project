@@ -119,6 +119,43 @@ def test_broken_target_gets_fail_and_system_errors(tester, serve):
     assert (r["T-23"]["outcome"], r["T-23"]["source"]) == ("error", "system")  # 500
 
 
+# --- Coverage accounting (spec "Coverage fields") ------------------------------------
+# component: components the target actually ran for a test.
+# system:    criteria the suite EVALUATED, i.e. a test reached pass or fail.
+#            An error "prevents evaluation" (spec outcome rules), so it does not count.
+
+def test_system_errors_do_not_count_as_evaluated_criteria(tester, serve):
+    _, run = setup_and_run(tester, serve(create_mock_app("broken")))
+    report = run.get_json()
+    assert by_id(report)["T-06"]["outcome"] == "error"      # MP4 job failed on the system
+    # AC-03 is only evaluated by T-06, which could not be evaluated -> 3 of 4.
+    assert report["coverage"]["system"]["covered"] == 3
+    # The video job was accepted and run (then failed), so C-04 was exercised.
+    assert report["coverage"]["component"]["covered"] == 7
+
+
+def test_rejected_upload_does_not_exercise_the_media_component(tester, serve, monkeypatch):
+    monkeypatch.setattr(config, "RUN_OVERSIZE_TEST", False)
+    _, run = setup_and_run(tester, serve(create_mock_app("no_video")))
+    report = run.get_json()
+    assert problems_in(report, suite.PLANNED_IDS) == []
+    r = by_id(report)
+    assert r["T-06"]["outcome"] == "fail" and "415" in r["T-06"]["message"]
+    assert r["T-11"]["outcome"] == "skip"
+    # The 415 is a judged answer about AC-03 (video watermarking does not work),
+    # so AC-03 counts as evaluated; but the video component itself never ran.
+    assert report["coverage"]["system"]["covered"] == 4
+    assert report["coverage"]["component"]["covered"] == 6
+    assert "C-04" in report["coverage"]["component"]["basis"]
+
+
+def test_results_carry_only_spec_fields(tester, serve, monkeypatch):
+    monkeypatch.setattr(config, "RUN_OVERSIZE_TEST", False)
+    _, run = setup_and_run(tester, serve(create_mock_app("no_video")))
+    for result in run.get_json()["results"]:
+        assert set(result) <= {"test_id", "outcome", "message", "source"}, result
+
+
 def test_timeouts_are_communication_errors(tester, serve, monkeypatch):
     monkeypatch.setattr(config, "REQUEST_TIMEOUT", 1)
     monkeypatch.setattr(config, "RUN_OVERSIZE_TEST", False)
