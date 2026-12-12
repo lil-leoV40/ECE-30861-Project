@@ -34,6 +34,7 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 form[aria-busy="true"] button:disabled { cursor: wait; }
 :focus-visible { outline: 3px solid #245ac7; outline-offset: 3px; }
 #error { color: #a11d2a; overflow-wrap: anywhere; }
+#file-details { overflow-wrap: anywhere; }
 #download-link { display: inline-block; padding: 0.75rem 1rem; border-radius: 6px; }
 dt { margin-top: 0.75rem; font-weight: 600; }
 dd { margin: 0.25rem 0 0; overflow-wrap: anywhere; }
