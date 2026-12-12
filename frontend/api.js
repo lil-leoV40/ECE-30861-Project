@@ -49,7 +49,16 @@ export function createApi(baseUrl) {
       return (await request(`watermark-jobs/${encodeURIComponent(jobId)}`)).json();
     },
     async download(jobId) {
-      return (await request(`watermark-jobs/${encodeURIComponent(jobId)}/result`)).blob();
+      const response = await request(
+        `watermark-jobs/${encodeURIComponent(jobId)}/result`
+      );
+      const file = await response.blob();
+
+      if (file.size === 0) {
+        throw new Error('The service returned an empty processed file. Please try again.');
+      }
+
+      return file;
     },
     async detect(file) {
       const body = new FormData();

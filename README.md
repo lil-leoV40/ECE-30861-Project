@@ -16,7 +16,7 @@ inspection, and MP3 encoding. These changes do not update the deployment below.
 
 - Upload mono/stereo PCM WAV or MP3, up to 100 MB per file. The multipart request
   limit remains 101 MB. Decoded temporary WAV files are limited to 200 MB.
-- Audio uses a fixed public application message at strength 10. It does not
+- Audio uses a fixed public application message at strength 20. It does not
   encode image survey data, establish AI origin, or authenticate the uploader.
 - Newly marked output is 44.1 kHz, 16-bit PCM WAV or 192 kbps MP3. Channel count
   is retained. Already marked files are copied without re-encoding.

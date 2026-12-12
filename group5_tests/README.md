@@ -87,9 +87,10 @@ They do not establish inaudibility, representative detection accuracy, a minimum
 supported duration, resistance to arbitrary edits, or continuous watermark
 coverage. Those properties need additional audio datasets and listening tests.
 
-The tester self-test checks reporting of the current verification failure for its
-fixed two-second WAV fixture. That expected failure does not count as satisfying
-the audio requirement.
+At strength 10, the tester self-test expected a verification failure for its fixed
+two-second WAV fixture. At strength 20, that fixture succeeds and the self-test
+expects a pass. This does not establish support for arbitrary two-second audio
+or complete satisfaction of the audio requirement.
 
 ## Deployed-service testing
 

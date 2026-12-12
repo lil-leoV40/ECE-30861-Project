@@ -1,0 +1,19 @@
+{
+  "summary": {
+    "test_cases": 1,
+    "junit_total": 1,
+    "passed": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 0.893
+  },
+  "results": [
+    {
+      "name": "test_frontend_and_health",
+      "class": "test_hosted_integration.UploadTests",
+      "seconds": 0.029,
+      "status": "passed"
+    }
+  ]
+}
