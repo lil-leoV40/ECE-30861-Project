@@ -109,3 +109,46 @@ Windows machine, only in the Docker image. `scripts/tests`: 13 passed.
 **Known limit:** a report rebuilt after a tester crash (`app.abort_report`)
 does not know which tests were 4xx rejections, so its component count may be
 one or two higher than a normal run's.
+
+---
+
+## December 12, 2026, 3:47 PM EST: Change 2 - `coverage.model` for reports on our own system
+
+**What:**
+
+- Changed `pod_system_tester/suite.py`: new `DESIGN_REQUIREMENTS` (the six
+  Phase 5 design requirements M5-1 to M5-6 from the graded Phase 2 document,
+  Q6.3, each mapped to the tests that evaluate them), `is_own_system()` and
+  `model_coverage()`. `compute_coverage()` adds `coverage.model` only when the
+  target is our own system. A requirement counts as evaluated when it has tests
+  and every mapped test reached `pass` or `fail`.
+- Changed `pod_system_tester/config.py`: `OWN_SYSTEM_URLS`
+  (`TESTER_OWN_SYSTEM_URLS`, default: our Lightsail system URL) and
+  `MODEL_MAPPING_URL` (`TESTER_MODEL_MAPPING_URL`, default: the mapping file on
+  GitHub, `tester` branch).
+- Changed `pod_system_tester/app.py`: reports rebuilt after an abort follow the
+  same rule.
+- Changed `pod_system_tester/report_check.py`: `problems_in(..., same_team=)`
+  requires `model` for own-system reports, forbids it in cross-team reports,
+  and validates it whenever present.
+- Changed `pod_system_tester/openapi/tester.yaml`: documents the optional
+  `coverage.model`.
+- Added `pod_system_tester/MODEL_COVERAGE.md`: the requirement-to-test mapping
+  that `model.basis` links to, plus the parts of the design that need manual
+  review.
+- Changed `pod_system_tester/selftest/test_tester.py`: six new self-tests.
+
+**Why:** The student spec requires `coverage.model` in Phase 5 reports when
+the tester and target belong to the same team, and requires omitting it from
+cross-team reports. The user chose the Phase 5 milestone items as the design
+requirements (Option A) and the Lightsail URL as the own-system signal.
+
+**Verified:** 50 passed / 1 failed self-tests (44 before this change, plus 6
+new; the 6 new tests failed before the implementation). The one failure is the
+same pre-existing T-04 environment issue (no audiowmark on this Windows
+machine). `scripts/tests`: 13 passed.
+
+**Known limits:** today at most 3 of 6 requirements can be evaluated; M5-3,
+M5-5 and M5-6 have no tests until the planned video/boundary changes. The
+mapping link points to a private GitHub repository; graders may not be able
+to open it.

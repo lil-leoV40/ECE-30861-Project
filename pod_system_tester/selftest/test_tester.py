@@ -156,6 +156,69 @@ def test_results_carry_only_spec_fields(tester, serve, monkeypatch):
         assert set(result) <= {"test_id", "outcome", "message", "source"}, result
 
 
+# --- Model coverage (spec: "Starting in Phase 5 ... only when testing your own system") ---
+
+def test_cross_team_report_omits_model(tester, serve, monkeypatch):
+    monkeypatch.setattr(config, "RUN_OVERSIZE_TEST", False)
+    _, run = setup_and_run(tester, serve(create_mock_app("good")))
+    report = run.get_json()
+    assert "model" not in report["coverage"]                 # mock is not our Lightsail system
+    assert problems_in(report, suite.PLANNED_IDS, same_team=False) == []
+
+
+def test_own_system_report_has_model_coverage(tester, serve, monkeypatch):
+    url = serve(create_mock_app("good"))
+    monkeypatch.setattr(config, "OWN_SYSTEM_URLS", [url])     # pretend the mock is ours
+    _, run = setup_and_run(tester, url)
+    report = run.get_json()
+    assert problems_in(report, suite.PLANNED_IDS, same_team=True) == []
+    model = report["coverage"]["model"]
+    assert model["total"] == len(suite.DESIGN_REQUIREMENTS) == 6
+    # M5-1 (embed MP4), M5-2 (detect MP4), M5-4 (error messages) have tests;
+    # M5-3, M5-5, M5-6 have none yet, so they cannot count as evaluated.
+    assert model["covered"] == 3
+    assert config.MODEL_MAPPING_URL in model["basis"]
+    assert "Not evaluated: M5-3, M5-5, M5-6" in model["basis"]
+
+
+def test_model_requirement_needs_every_mapped_test_to_reach_a_verdict(tester, serve, monkeypatch):
+    url = serve(create_mock_app("no_video"))
+    monkeypatch.setattr(config, "OWN_SYSTEM_URLS", [url + "/"])   # trailing slash still matches
+    _, run = setup_and_run(tester, url)
+    model = run.get_json()["coverage"]["model"]
+    # T-06 fails (415), which still evaluates M5-1; T-11 is skipped, so M5-2 is not evaluated.
+    assert model["covered"] == 2 and "M5-2" in model["basis"]
+
+
+def test_report_check_enforces_model_rule():
+    report = {"session_id": "s", "target_url": "http://x", "results": [],
+              "coverage": {k: {"covered": None, "total": None, "basis": "n/a"}
+                           for k in ("code", "component", "system")}}
+    assert any("model" in p for p in problems_in(report, same_team=True))
+    report["coverage"]["model"] = {"covered": 1, "total": 6, "basis": "design v1"}
+    assert problems_in(report, same_team=True) == []
+    assert any("model" in p for p in problems_in(report, same_team=False))
+    report["coverage"]["model"]["covered"] = 7
+    assert any("model" in p for p in problems_in(report))
+
+
+def test_mapping_document_matches_the_code():
+    """MODEL_COVERAGE.md is what the report links to; it must not drift from suite.py."""
+    text = (config.FIXTURES_DIR.parent / "MODEL_COVERAGE.md").read_text(encoding="utf-8")
+    for rid, (_title, tests) in suite.DESIGN_REQUIREMENTS.items():
+        row = next(line for line in text.splitlines() if line.startswith(f"| {rid} "))
+        for tid in tests:
+            assert tid in row, (rid, tid)
+        if not tests:
+            assert "none yet" in row, rid
+
+
+def test_default_own_system_is_the_lightsail_deployment():
+    assert suite.is_own_system(
+        "https://watermarking-photos.yawvjzrj1m7q6.us-east-2.cs.amazonlightsail.com/system")
+    assert not suite.is_own_system("http://aimark-env.eba-vhpawqa3.us-east-2.elasticbeanstalk.com/system")
+
+
 def test_timeouts_are_communication_errors(tester, serve, monkeypatch):
     monkeypatch.setattr(config, "REQUEST_TIMEOUT", 1)
     monkeypatch.setattr(config, "RUN_OVERSIZE_TEST", False)

@@ -14,8 +14,13 @@ OUTCOMES = {"pass", "fail", "error", "skip"}
 SOURCES = {"tester", "system", "communication", "unknown"}
 
 
-def problems_in(report, planned_ids=None):
-    """Return a list of human-readable problems (empty list = well formed)."""
+def problems_in(report, planned_ids=None, same_team=None):
+    """
+    Return a list of human-readable problems (empty list = well formed).
+    same_team: True  -> coverage.model is required (Phase 5, own system);
+               False -> coverage.model must be omitted (cross-team report);
+               None  -> unknown; model is checked only if present.
+    """
     p = []
     if not isinstance(report, dict):
         return ["report is not a JSON object"]
@@ -52,7 +57,14 @@ def problems_in(report, planned_ids=None):
     if not isinstance(coverage, dict):
         p.append("'coverage' must be an object")
         coverage = {}
-    for name in ("code", "component", "system"):
+    names = ["code", "component", "system"]
+    if same_team is True and "model" not in coverage:
+        p.append("coverage.model is required when the tester tests its own team's system")
+    if same_team is False and "model" in coverage:
+        p.append("coverage.model must be omitted from cross-team reports")
+    if "model" in coverage:
+        names.append("model")
+    for name in names:
         entry = coverage.get(name)
         if not isinstance(entry, dict):
             p.append(f"coverage.{name} is missing")

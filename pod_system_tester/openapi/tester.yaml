@@ -127,3 +127,10 @@ components:
             code: {$ref: '#/components/schemas/Measure'}
             component: {$ref: '#/components/schemas/Measure'}
             system: {$ref: '#/components/schemas/Measure'}
+            model:
+              $ref: '#/components/schemas/Measure'
+              description: >-
+                Phase 5+, present only when the target is our own system (see
+                TESTER_OWN_SYSTEM_URLS). total = design requirements of the Phase 5
+                milestone; covered = those the suite evaluated. basis links to
+                pod_system_tester/MODEL_COVERAGE.md. Omitted from cross-team reports.

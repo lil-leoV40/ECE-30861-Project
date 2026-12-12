@@ -51,6 +51,20 @@ SESSION_HEADER = "X-Test-Session-Id"
 ALLOWED_HOSTS = [h.strip().lower() for h in
                  os.environ.get("TESTER_ALLOWED_HOSTS", "").split(",") if h.strip()]
 
+# --- Model coverage (spec: include coverage.model only for OUR OWN system) -----
+# Base URLs of our team's own system, comma separated. A report includes
+# coverage.model only when target_url matches one of these (a trailing "/" is
+# ignored). DECISION (Dec 12, 2026): our registered Lightsail system URL.
+OWN_SYSTEM_URLS = [u.strip().rstrip("/").lower() for u in os.environ.get(
+    "TESTER_OWN_SYSTEM_URLS",
+    "https://watermarking-photos.yawvjzrj1m7q6.us-east-2.cs.amazonlightsail.com/system",
+).split(",") if u.strip()]
+
+# Where the design-requirement -> test mapping lives (linked from model.basis).
+MODEL_MAPPING_URL = os.environ.get(
+    "TESTER_MODEL_MAPPING_URL",
+    "https://github.com/lil-leoV40/ECE-30861-Project/blob/tester/pod_system_tester/MODEL_COVERAGE.md")
+
 # Set to "0" to skip the >100 MB upload test (for very slow networks).
 RUN_OVERSIZE_TEST = os.environ.get("TESTER_RUN_OVERSIZE_TEST", "1") != "0"
 

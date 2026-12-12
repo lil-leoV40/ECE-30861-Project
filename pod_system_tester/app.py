@@ -26,7 +26,8 @@ from flask import Flask, jsonify, request
 
 from pod_system_tester import config, store
 from pod_system_tester.client import validate_target_url
-from pod_system_tester.suite import PLANNED_IDS, compute_coverage, make_report, run_suite
+from pod_system_tester.suite import (PLANNED_IDS, compute_coverage, is_own_system,
+                                     make_report, run_suite)
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 64 * 1024   # tester requests are tiny JSON bodies
@@ -140,7 +141,8 @@ def abort_report(session_id, target_url, partial, reason):
                             "message": f"Not executed because the tester aborted: {reason}"})
     code = {"covered": None, "total": None,
             "basis": "Source lines; not collected because the tester aborted."}
-    return make_report(session_id, target_url, results, compute_coverage(results, code))
+    return make_report(session_id, target_url, results,
+                       compute_coverage(results, code, own_system=is_own_system(target_url)))
 
 
 @app.post("/test/run")

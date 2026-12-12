@@ -72,6 +72,35 @@ CRITERIA = {
     "AC-04": "Detection of marked and unmarked files, >= 90% correct (REQ-04)",
 }
 
+# Design requirements for THIS milestone (Phase 5), used for coverage.model.
+# Source: graded Phase 2 document, Q6.3 "Phase 5" milestone, traced to REQ-03 /
+# REQ-04 (Q3.1) and AC-03 / AC-04 (Q4.1). Each maps to the tests that evaluate
+# it; MODEL_COVERAGE.md documents the same table (a self-test keeps them equal).
+# A requirement with no tests yet can never count as evaluated.
+DESIGN_REQUIREMENTS = {
+    "M5-1": ("Embed machine-readable watermarks into MP4 video and its audio track "
+             "(REQ-03)", ["T-06"]),
+    "M5-2": ("The detector finds the video watermark and reports unmarked video as "
+             "unmarked (REQ-03, REQ-04)", ["T-11", "T-16"]),
+    "M5-3": ("Output videos remain undamaged and playable (REQ-03, AC-03)", []),
+    "M5-4": ("Clear error messages for unsupported or invalid input (Phase 5 objective)",
+             ["T-19", "T-20", "T-21", "T-22", "T-25"]),
+    "M5-5": ("Detection on standard and boundary-case files meets the 90% target "
+             "(REQ-04, AC-04)", []),
+    "M5-6": ("Generation and detection accuracy and playability are measured "
+             "(REQ-03, REQ-04)", []),
+}
+DESIGN_VERSION = "Graded Phase 2 design document, Phase 5 milestone (Q6.3)"
+
+
+def is_own_system(target_url):
+    """True when target_url is one of OUR team's systems (config.OWN_SYSTEM_URLS)."""
+    def norm(url):
+        return url.strip().rstrip("/").lower()
+    return isinstance(target_url, str) and \
+        norm(target_url) in {norm(u) for u in config.OWN_SYSTEM_URLS}
+
+
 # Media formats from the contract. magic = how a real file of that type starts.
 FORMATS = {
     "png": {"sample": "sample.png", "control": "control.png", "mime": "image/png",
@@ -567,10 +596,28 @@ def evaluated(result):
     return result["outcome"] in ("pass", "fail")
 
 
-def compute_coverage(results, code_coverage, reached=None):
+def model_coverage(results):
+    """
+    MODEL rule (spec "Model coverage"): a design requirement is evaluated when
+    it has tests and every one of them reached a pass/fail verdict.
+    """
+    by_id = {r["test_id"]: r for r in results}
+    done = [rid for rid, (_title, tests) in DESIGN_REQUIREMENTS.items()
+            if tests and all(tid in by_id and evaluated(by_id[tid]) for tid in tests)]
+    missing = [rid for rid in DESIGN_REQUIREMENTS if rid not in done]
+    return {
+        "covered": len(done), "total": len(DESIGN_REQUIREMENTS),
+        "basis": (f"Design requirements of {DESIGN_VERSION}, evaluated when every mapped "
+                  f"test reached a pass or fail verdict. Requirement-to-test mapping: "
+                  f"{config.MODEL_MAPPING_URL} . Not evaluated: "
+                  + (", ".join(missing) or "none") + ".")}
+
+
+def compute_coverage(results, code_coverage, reached=None, own_system=False):
     """
     reached: {test_id: [components]} for tests whose request the target turned
     away (see rejected_if_4xx); other tests count every component the plan lists.
+    own_system: add coverage.model (spec: only when testing our own system).
     Coverage says what the tests reached, NOT whether the system was correct.
     """
     reached = reached or {}
@@ -586,7 +633,7 @@ def compute_coverage(results, code_coverage, reached=None):
             crits.update(test_crits)
     missing_comps = [k for k in COMPONENTS if k not in comps]
     missing_crits = [k for k in CRITERIA if k not in crits]
-    return {
+    coverage = {
         "code": code_coverage,
         "component": {
             "covered": len(comps), "total": len(COMPONENTS),
@@ -603,6 +650,9 @@ def compute_coverage(results, code_coverage, reached=None):
                       + "; ".join(f"{k} {v}" for k, v in CRITERIA.items())
                       + ". Not evaluated: " + (", ".join(missing_crits) or "none") + ".")},
     }
+    if own_system:
+        coverage["model"] = model_coverage(results)
+    return coverage
 
 
 def valid_count_pair(entry):
@@ -680,6 +730,7 @@ def run_suite(session_id, target_url, on_progress=None, log=print):
     ctx = RunContext(client)
     results = []
     reached = {}     # test_id -> components really run (see rejected_if_4xx)
+    own = is_own_system(target_url)   # coverage.model only for our own system
     abort_reason = None
     unavailable = {"covered": None, "total": None,
                    "basis": "Source lines; not yet collected (the suite has not finished)."}
@@ -713,12 +764,12 @@ def run_suite(session_id, target_url, on_progress=None, log=print):
         results.append({"test_id": tid, **result})
         if on_progress:
             on_progress(make_report(session_id, target_url, list(results),
-                                    compute_coverage(results, unavailable, reached)))
+                                    compute_coverage(results, unavailable, reached, own)))
 
     if abort_reason:
         results = fill_after_abort(results, abort_reason)
 
     code = fetch_code_coverage(target_url, session_id)
     report = make_report(session_id, target_url, results,
-                         compute_coverage(results, code, reached))
+                         compute_coverage(results, code, reached, own))
     return report, abort_reason is not None, abort_reason
