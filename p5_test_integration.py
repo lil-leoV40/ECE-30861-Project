@@ -18,6 +18,9 @@ TEST_MODULES = (
     "group5_tests/test_audio_watermark.py",
     "group5_tests/test_video_watermark.py",
     "group5_tests/test_video_edges.py",
+    # Self-tests for the cross-team tester (added December 12, 2026). Inside the
+    # image ffprobe and audiowmark exist, so none of them may skip.
+    "pod_system_tester/selftest",
 )
 
 

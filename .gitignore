@@ -29,3 +29,5 @@ release-reports/
 # Nov 20th Phase 5 status report provided by Claude
 Watermarking Project — Test Infrastructure & Phase 5 Readiness Report.md
 WatermarkingProject — Test Infrastructure & Phase 5 Readiness Report.pdf
+# Lint cache (ruff, added December 12, 2026)
+.ruff_cache/

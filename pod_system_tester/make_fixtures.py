@@ -102,7 +102,7 @@ def main():
         # 2 s, 640x360, 30 fps H.264 video with an AAC audio track
         # (AC-03: video watermarking also covers the video's audio track).
         color = "teal" if name == "sample" else "orange"
-        ffmpeg("-f", "lavfi", "-i", f"testsrc2=size=640x360:rate=30:duration=2",
+        ffmpeg("-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=2",
                "-f", "lavfi", "-i", f"sine=frequency={freq}:duration=2",
                "-vf", f"drawbox=x=0:y=0:w=80:h=80:color={color}:t=fill",
                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast",

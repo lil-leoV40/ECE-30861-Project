@@ -1,0 +1,4 @@
+# Static-analysis tools for CI (added December 12, 2026; see docs/static-analysis.md).
+ruff==0.17.7
+bandit==1.9.4
+pip-audit==2.10.1

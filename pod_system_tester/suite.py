@@ -695,8 +695,9 @@ def probe_video(data):
              "stream=codec_type,width,height,avg_frame_rate,nb_read_frames:format=duration",
              "-of", "json", path],
             capture_output=True, text=True, timeout=config.PROBE_TIMEOUT)
-    except subprocess.TimeoutExpired:
-        raise ProbeError(f"ffprobe did not finish decoding within {config.PROBE_TIMEOUT:.0f} s")
+    except subprocess.TimeoutExpired as e:
+        raise ProbeError(f"ffprobe did not finish decoding within "
+                         f"{config.PROBE_TIMEOUT:.0f} s") from e
     finally:
         os.unlink(path)
     if out.returncode != 0 or out.stderr.strip():
@@ -717,7 +718,7 @@ def probe_video(data):
             "audio": any(x.get("codec_type") == "audio" for x in streams),
         }
     except (KeyError, TypeError, ValueError) as e:
-        raise ProbeError(f"ffprobe output could not be read ({type(e).__name__})")
+        raise ProbeError(f"ffprobe output could not be read ({type(e).__name__})") from e
 
 
 def playability_problems(before, after):

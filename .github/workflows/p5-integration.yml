@@ -1,18 +1,67 @@
 name: P5 integration tests
 
+# December 12, 2026: added the static-checks job, the tester self-tests (via
+# p5_test_integration.py) and the 40-test pod suite run. See
+# docs/static-analysis.md and pod_system_tester/README.md ("Continuous integration").
+
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, tester]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  static-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install static-analysis tools
+        run: python -m pip install --disable-pip-version-check -r requirements-ci.txt
+
+      - name: Lint (ruff, configuration in ruff.toml)
+        run: ruff check . --output-format github
+
+      - name: Security scan (bandit, medium and high findings not in the baseline)
+        run: |
+          mkdir -p static-reports
+          bandit -q -r watermark_service pod_system_tester wsgi.py scripts \
+            -x ./pod_system_tester/selftest,./scripts/tests \
+            -f json -o static-reports/bandit-all.json || true
+          bandit -q -r watermark_service pod_system_tester wsgi.py scripts \
+            -x ./pod_system_tester/selftest,./scripts/tests \
+            -ll -ii -b ci/bandit-baseline.json
+
+      - name: Dependency audit (pip-audit, fails on any known vulnerability)
+        run: |
+          mkdir -p static-reports
+          pip-audit -r requirements.txt --progress-spinner off \
+            -f json -o static-reports/pip-audit.json || true
+          pip-audit -r requirements.txt --progress-spinner off
+
+      - name: Upload static-analysis reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: static-analysis-reports
+          path: static-reports/
+          if-no-files-found: warn
+
   integration:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -31,7 +80,9 @@ jobs:
             git show --format= --check HEAD
           fi
 
-      - name: Run integration tests in Docker
+      # Builds the image and runs the application tests plus the tester's
+      # self-tests inside it (TEST_MODULES in p5_test_integration.py).
+      - name: Run integration tests and tester self-tests in Docker
         run: python3 p5_test_integration.py
 
       - name: Upload JSON test report
@@ -40,4 +91,38 @@ jobs:
         with:
           name: p5-integration-results
           path: p5-test-reports/run-*/results.json
+          if-no-files-found: warn
+
+      # Starts the image built above (system at /system, tester at /tester) and
+      # runs the cross-team suite exactly as a grader does: setup, run, report.
+      # --strict fails the step if any test fails or errors (skips are allowed).
+      - name: Run the 40-test pod suite against our system
+        run: |
+          docker run -d --name ci-system -p 8000:8000 \
+            -e TESTER_OWN_SYSTEM_URLS=http://127.0.0.1:8000/system \
+            p5-watermark-tests:local
+          for attempt in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:8000/system/health && break
+            sleep 2
+          done
+          python3 -m venv /tmp/runner
+          /tmp/runner/bin/pip install --disable-pip-version-check -q requests==2.34.2
+          mkdir -p pod-suite-report
+          cd pod-suite-report
+          PYTHONPATH="$GITHUB_WORKSPACE" /tmp/runner/bin/python -m pod_system_tester.run_remote \
+            --tester http://127.0.0.1:8000/tester \
+            --target http://127.0.0.1:8000/system --strict
+
+      - name: Show system logs and stop it
+        if: ${{ always() }}
+        run: |
+          docker logs --tail 100 ci-system || true
+          docker rm -f ci-system || true
+
+      - name: Upload pod suite report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pod-suite-report
+          path: pod-suite-report/report_*.json
           if-no-files-found: warn

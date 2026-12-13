@@ -1,0 +1,23 @@
+# Static lint configuration (added December 12, 2026; see docs/static-analysis.md).
+# Run: ruff check .      CI runs the same command (.github/workflows/p5-integration.yml).
+target-version = "py312"
+
+[lint]
+# Correctness rather than style: pyflakes (F: unused or undefined names),
+# pycodestyle errors E4/E7/E9 (imports, statements, syntax), flake8-bugbear (B:
+# likely bugs) and pylint errors (PLE).
+select = ["F", "E4", "E7", "E9", "B", "PLE"]
+
+[lint.per-file-ignores]
+# BASELINE of findings that existed on December 12, 2026 in files outside the
+# tester. They are recorded, not fixed, so that adding CI changed no behavior of
+# the system or the team's tests. Each is explained in docs/static-analysis.md.
+# Remove an entry once its file is cleaned up; new rule violations still fail.
+"group5_tests/test_video_edges.py" = ["E701", "E702", "F401"]
+"docs/diagrams/build_processing.py" = ["E701", "E702"]
+"group5_tests/test_video_watermark.py" = ["F401"]
+"test_hosted_integration.py" = ["E401", "E701", "E702"]
+"watermark_service/main.py" = ["E402"]
+"watermark_service/code_coverage.py" = ["E741"]
+"watermark_service/video_watermark.py" = ["B905"]
+"scripts/lightsail_release.py" = ["B007"]

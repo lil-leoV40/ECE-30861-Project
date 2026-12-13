@@ -1,7 +1,7 @@
 """
 run_remote.py - Do what a grader does, from the command line.
 
-    python -m tester.run_remote --tester http://127.0.0.1:8080/tester \
+    python -m pod_system_tester.run_remote --tester http://127.0.0.1:8080/tester \
                                 --target http://127.0.0.1:8080/system
 
 Steps (from the spec's "How we will grade your services"):
@@ -28,6 +28,9 @@ def main():
     ap.add_argument("--tester", required=True, help="tester base URL (no /test suffix)")
     ap.add_argument("--target", required=True, help="system base URL to test")
     ap.add_argument("--run-timeout", type=float, default=330, help="seconds to wait for /test/run")
+    ap.add_argument("--strict", action="store_true",
+                    help="exit with status 2 if the report is malformed or any test failed or "
+                         "errored (for CI; skips are allowed)")
     args = ap.parse_args()
     tester = args.tester.rstrip("/")
 
@@ -74,6 +77,11 @@ def main():
     problems = problems_in(report)
     print("Report format: OK" if not problems else "Report format problems:\n  " + "\n  ".join(problems))
     print(f"Saved {path}")
+    bad = [r["test_id"] for r in report["results"] if r["outcome"] in ("fail", "error")]
+    if args.strict and (problems or bad):
+        print(f"--strict: {len(bad)} test(s) failed or errored ({', '.join(bad) or 'none'}); "
+              f"{len(problems)} report format problem(s).", file=sys.stderr)
+        sys.exit(2)
 
 
 if __name__ == "__main__":

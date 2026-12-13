@@ -7,7 +7,7 @@ the pod API description in [`../project.yaml`](../project.yaml) (v0.2.0), and
 the requirements, acceptance criteria (REQ-01 to REQ-04, AC-01 to AC-04) and
 Phase 5 milestone in our graded Phase 2 document.
 
-*Last updated: December 12, 2026, 9:53 PM EST. Every result below states when
+*Last updated: December 12, 2026, 10:32 PM EST. Every result below states when
 it was produced and on which code; see "Change history" at the end for when
 each part of the tester changed. Times are US Eastern.*
 
@@ -192,6 +192,25 @@ To see a fully passing report, start the mock system with
 `slow` (timeouts) and `setup_fail`. Only one mock can listen on port 8002, so
 stop the previous one (Ctrl+C) before starting another mode.
 
+### Continuous integration (added December 12, 2026)
+
+`.github/workflows/p5-integration.yml` runs on every pull request, on pushes
+to `main` and `tester`, and on demand. Results are kept as workflow
+artifacts.
+
+| Job / step | What it runs | Fails when | Artifact |
+| --- | --- | --- | --- |
+| `static-checks`: ruff | Lint of every Python file ([`../ruff.toml`](../ruff.toml)) | Any finding not in the baseline | (in the log) |
+| `static-checks`: bandit | Security scan of the system, tester, `wsgi.py`, `scripts/` | A new medium or high finding (baseline [`../ci/bandit-baseline.json`](../ci/bandit-baseline.json)) | `static-analysis-reports` |
+| `static-checks`: pip-audit | Known vulnerabilities in `requirements.txt` | Report only for now (Pillow, see [`../docs/static-analysis.md`](../docs/static-analysis.md)) | `static-analysis-reports` |
+| `integration`: `p5_test_integration.py` | Builds the image; runs the 100 application tests **and the tester self-tests** inside it, with no skips allowed | Any failure or skip | `p5-integration-results` |
+| `integration`: pod suite | Starts the image and runs the 40-test suite against it with `run_remote --strict`, as a grader would | Any test `fail` or `error`, or a malformed report | `pod-suite-report` (the graded report format) |
+
+`run_remote --strict` (added for CI) exits with status 2 when the report is
+malformed or a test failed or errored. Without `--strict` it always exits 0,
+which is what cross-team runs need. Static-check details and results:
+[`../docs/static-analysis.md`](../docs/static-analysis.md).
+
 ## What the service tests check
 
 | Test | Checks | Criterion |
@@ -252,6 +271,19 @@ Coverage records what the suite reached, not whether the system was correct;
 `results` records correctness. Each `basis` lists what was not covered.
 
 ## Results
+
+### CI commands run locally, December 12, 2026, 10:22 to 10:31 PM EST
+
+The integration job of the new CI workflow, run on this machine before it is
+pushed (GitHub has not run it yet). Image rebuilt with Pillow 13.0.0.
+
+- `python p5_test_integration.py`: **162 passed** (100 application tests and
+  62 tester self-tests, no skips).
+- `run_remote --strict` against the image: **40 of 40 pass**; coverage code
+  816/1090, component 7/7, system 4/4, model 6/6; exit status 0.
+- Static checks: ruff 0 findings outside the baseline; bandit 0 new medium or
+  high findings; pip-audit no known vulnerabilities. Details:
+  [`../docs/static-analysis.md`](../docs/static-analysis.md).
 
 ### 40-test suite against our system in Docker, December 12, 2026, 9:50 PM EST
 
@@ -466,7 +498,8 @@ When each part of this tester changed, newest first. Commits are on branch
 
 | Date | Commit | Change |
 | --- | --- | --- |
-| December 12, 2026, 9:53 PM | Change 4 (this update) | T-33 video playability (ffprobe), T-34 to T-38 AC-03 boundary videos (30 s with audio, 0.4 s, 144p, 4K, 60 fps), T-39 boundary accuracy, T-40 corrupt MP4; every Phase 5 design requirement now has tests (model 6/6 on our system); `bad_video` mock mode; `make_fixtures.py edges`. |
+| December 12, 2026, 10:32 PM | Change 6 (this update) | CI: `static-checks` job (ruff, bandit, pip-audit), tester self-tests added to `p5_test_integration.py`, 40-test pod suite run with `run_remote --strict`; runs on `tester` pushes too. Lint fixes in tester code. Pillow upgraded from 12.3.0 to 13.0.0 (42 advisories). |
+| December 12, 2026, 9:53 PM | `53802a2` | T-33 video playability (ffprobe), T-34 to T-38 AC-03 boundary videos (30 s with audio, 0.4 s, 144p, 4K, 60 fps), T-39 boundary accuracy, T-40 corrupt MP4; every Phase 5 design requirement now has tests (model 6/6 on our system); `bad_video` mock mode; `make_fixtures.py edges`. |
 | December 12, 2026, 9:02 PM | `f758fb6` | Contract is `../project.yaml` v0.2.0; audio and video kept as Phase 2 requirements (option A); T-19, T-21, T-25 send a valid survey; new T-26 to T-32 (409 unfinished result, 400 detect without file, five invalid surveys); schema checks for Job, DetectionResult and payload; mock follows v0.2.0 and has an `old_contract` mode. |
 | December 12, 2026, 8:18 PM | `a96d607` | Recorded the first Docker results (25/25 suite, 100/100 application tests, 51/51 self-tests), added dates throughout, the Docker self-test command, the pip-timeout tip and this history. |
 | December 12, 2026, 7:43 PM | `4e96282` | README rewritten: Docker as the recommended way to test the undeployed system, coverage rules, results, known issues. |

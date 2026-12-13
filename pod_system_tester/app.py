@@ -20,9 +20,10 @@ Or together with our system:      python wsgi.py  (see README)
 import logging
 import time
 import uuid
+from threading import Lock
 
 import requests
-from flask import Flask, jsonify, request
+from flask import Flask, g, jsonify, request
 
 from pod_system_tester import config, store
 from pod_system_tester.client import validate_target_url
@@ -246,8 +247,6 @@ if __name__ == "__main__":
     app.run(host="127.0.0.1", port=8001, threaded=True)
 
 # Leave spare threads for system calls while a public test run is active.
-from threading import Lock
-from flask import g
 hosted_run_lock = Lock()
 
 @app.before_request
