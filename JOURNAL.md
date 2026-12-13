@@ -152,3 +152,44 @@ machine). `scripts/tests`: 13 passed.
 M5-5 and M5-6 have no tests until the planned video/boundary changes. The
 mapping link points to a private GitHub repository; graders may not be able
 to open it.
+
+---
+
+## December 12, 2026, 7:43 PM EST: Tester README rewritten for Docker-based testing, with current results
+
+**What:**
+
+- Rewrote `pod_system_tester/README.md`:
+  - New run instructions with Docker Desktop as the recommended way to test
+    our current, undeployed system with full audio/video support (install,
+    `docker build`, `docker run` with `TESTER_OWN_SYSTEM_URLS`, `run_remote`,
+    and `p5_test_integration.py --switch-engine`). The no-Docker path is kept
+    as a clearly limited "images only" option that keeps runtime data out of
+    the repository.
+  - New sections: which contract the tester checks (`updated_project.yaml`
+    v0.2.1 vs the original v0.0.1), coverage rules including `coverage.model`,
+    results, and known issues found by the tester.
+  - Removed or corrected outdated information: the "video remains
+    unsupported" note, the "Phase 3" title, the old "exercised" coverage rule,
+    the wrong default `TESTER_DB_PATH` (`tester/...`), the section that told
+    readers to run `wsgi.py` without Docker as the main path, and garbled
+    characters (`â€”`, `â†’`). Added the `TESTER_OWN_SYSTEM_URLS` and
+    `TESTER_MODEL_MAPPING_URL` settings and the `no_video` mock mode.
+- `pod_system_tester/README.md` and `pod_system_tester/MODEL_COVERAGE.md`:
+  table separator rows now use `| --- |` (markdownlint MD060 warnings).
+
+**Why:** The user chose Docker (Option 1) to get full audio and video testing
+and asked for the instructions and results in this README, with clashing old
+information removed.
+
+**Verified / results recorded:** A local run without Docker of commit
+`1e9316c` (our system and tester via `wsgi.py`, data in `%TEMP%\wm-local`)
+gave 16 pass, 6 error (WAV/MP3/MP4: HTTP 500, tools missing), 3 skip; code
+561/1090, component 7/7, system 2/4, model 1/6; report format OK. Fixture
+facts in the README were checked (images 1024x1024, WAV 2.0 s). The mapping
+self-test still passes after the table edit. Docker results are marked as not
+run yet: Docker Desktop is not installed on this machine.
+
+**Found:** our system's 500 message for audio failures says "this MP4 could
+not be decoded" even for WAV/MP3 (`watermark_service/main.py` lines 423 and
+484). Recorded in the README's known issues; not changed here.

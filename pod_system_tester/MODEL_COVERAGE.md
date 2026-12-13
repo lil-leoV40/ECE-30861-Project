@@ -19,7 +19,7 @@ This table must match `DESIGN_REQUIREMENTS` in `suite.py`; the self-test
 `test_mapping_document_matches_the_code` fails if they drift apart.
 
 | ID | Phase 5 design requirement (traces to) | Tests | Notes |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | M5-1 | Embed machine-readable watermarks into MP4 video and its audio track (REQ-03) | T-06 | T-06 embeds one MP4 and checks the download. The audio-track part needs an MP4 with sound of at least 5 s; the current fixture does not prove it. |
 | M5-2 | The detector finds the video watermark and reports unmarked video as unmarked (REQ-03, REQ-04) | T-11, T-16 | Marked and unmarked MP4 detection. |
 | M5-3 | Output videos remain undamaged and playable (REQ-03, AC-03) | none yet | Needs ffprobe checks of the downloaded MP4 (planned). |
