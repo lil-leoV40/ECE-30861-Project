@@ -193,3 +193,36 @@ run yet: Docker Desktop is not installed on this machine.
 **Found:** our system's 500 message for audio failures says "this MP4 could
 not be decoded" even for WAV/MP3 (`watermark_service/main.py` lines 423 and
 484). Recorded in the README's known issues; not changed here.
+
+---
+
+## December 12, 2026, 8:18 PM EST: First Docker results recorded; dates added to the tester README
+
+**What:**
+
+- Changed `pod_system_tester/README.md`:
+  - Replaced the "Not run yet" Docker placeholder with the real results of
+    December 12, 2026 (image built 8:05 PM from commit `4e96282`):
+    cross-team suite 25 pass / 0 fail / 0 error / 0 skip at 8:11 PM (code
+    801/1090, component 7/7, system 4/4, model 3/6); `p5_test_integration.py`
+    100 passed at 8:12-8:15 PM; tester self-tests inside the image 51 passed at
+    8:15-8:17 PM.
+  - Added dates and times to every result, to the known issues, and a
+    "Last updated" line; corrected the no-Docker run time to 7:41 PM (from its
+    saved report).
+  - Added a "Change history" table (October 17 to December 12, 2026) built from
+    `git log`, the command for running the self-tests inside Docker, and a tip
+    for the pip `ReadTimeoutError` the user hit during the first build.
+- Added `p5-test-reports/run-n6ythbsw/results.json`, the JSON report of the
+  100-test Docker run, which the README cites (earlier run reports in that
+  folder are already committed).
+
+**Why:** The user built the Docker image and asked for the README to be updated
+with the results, with dates so later readers can tell when each change was
+made.
+
+**Verified:** The three runs above were performed in this session against the
+running container (`TESTER_OWN_SYSTEM_URLS=http://127.0.0.1:8000/system`,
+audiowmark 0.6.5, ffprobe 5.1.9 inside). The Docker self-test run confirms the
+single Windows failure (T-04) was only the missing audio tools. Change-history
+rows were checked against the commits they cite.

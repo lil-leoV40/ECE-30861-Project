@@ -1,0 +1,613 @@
+{
+  "summary": {
+    "test_cases": 100,
+    "junit_total": 104,
+    "passed": 100,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 205.041
+  },
+  "results": [
+    {
+      "name": "test_file_size_boundaries_for_embed_and_detect",
+      "class": "test_hosted_integration.UploadTests",
+      "seconds": 0.687,
+      "status": "passed"
+    },
+    {
+      "name": "test_frontend_and_health",
+      "class": "test_hosted_integration.UploadTests",
+      "seconds": 0.037,
+      "status": "passed"
+    },
+    {
+      "name": "test_full_flow",
+      "class": "test_hosted_integration.UploadTests",
+      "seconds": 3.358,
+      "status": "passed"
+    },
+    {
+      "name": "test_rejections",
+      "class": "test_hosted_integration.UploadTests",
+      "seconds": 1.45,
+      "status": "passed"
+    },
+    {
+      "name": "test_audio_api_roundtrip_without_image_survey[wav]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 8.424,
+      "status": "passed"
+    },
+    {
+      "name": "test_audio_api_roundtrip_without_image_survey[mp3]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 7.804,
+      "status": "passed"
+    },
+    {
+      "name": "test_stereo_duration_and_channel_count_preserved",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 3.134,
+      "status": "passed"
+    },
+    {
+      "name": "test_silence_fails_verification_and_deletes_output",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 1.818,
+      "status": "passed"
+    },
+    {
+      "name": "test_failed_verification_checks_and_deletes_final_mp3",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 1.633,
+      "status": "passed"
+    },
+    {
+      "name": "test_failed_job_blocks_direct_download",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.488,
+      "status": "passed"
+    },
+    {
+      "name": "test_audio_api_validation[invalid-wav-/watermark-jobs]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.166,
+      "status": "passed"
+    },
+    {
+      "name": "test_audio_api_validation[invalid-wav-/detect]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.165,
+      "status": "passed"
+    },
+    {
+      "name": "test_audio_api_validation[truncated-wav-/watermark-jobs]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.164,
+      "status": "passed"
+    },
+    {
+      "name": "test_audio_api_validation[truncated-wav-/detect]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.161,
+      "status": "passed"
+    },
+    {
+      "name": "test_audio_api_validation[invalid-mp3-/watermark-jobs]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.181,
+      "status": "passed"
+    },
+    {
+      "name": "test_audio_api_validation[invalid-mp3-/detect]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.232,
+      "status": "passed"
+    },
+    {
+      "name": "test_audio_api_validation[mismatched-extension-/watermark-jobs]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.215,
+      "status": "passed"
+    },
+    {
+      "name": "test_audio_api_validation[mismatched-extension-/detect]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.291,
+      "status": "passed"
+    },
+    {
+      "name": "test_audio_api_validation[three-channels-/watermark-jobs]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.182,
+      "status": "passed"
+    },
+    {
+      "name": "test_audio_api_validation[three-channels-/detect]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.234,
+      "status": "passed"
+    },
+    {
+      "name": "test_tool_failures_are_server_errors[missing]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.003,
+      "status": "passed"
+    },
+    {
+      "name": "test_tool_failures_are_server_errors[timeout]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.002,
+      "status": "passed"
+    },
+    {
+      "name": "test_tool_failures_are_server_errors[exit]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.002,
+      "status": "passed"
+    },
+    {
+      "name": "test_missing_audio_tools_return_500[/watermark-jobs]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.076,
+      "status": "passed"
+    },
+    {
+      "name": "test_missing_audio_tools_return_500[/detect]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.065,
+      "status": "passed"
+    },
+    {
+      "name": "test_detector_requires_exact_application_message[75d423028c6a854f8eed842724d0dd58-True]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.005,
+      "status": "passed"
+    },
+    {
+      "name": "test_detector_requires_exact_application_message[ffffffffffffffffffffffffffffffff-False]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.004,
+      "status": "passed"
+    },
+    {
+      "name": "test_detector_requires_exact_application_message[None-False]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.004,
+      "status": "passed"
+    },
+    {
+      "name": "test_malformed_detector_report_is_server_error",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.008,
+      "status": "passed"
+    },
+    {
+      "name": "test_decoded_size_limit_is_enforced",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.231,
+      "status": "passed"
+    },
+    {
+      "name": "test_upload_rewound_and_temporary_files_cleaned",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.18,
+      "status": "passed"
+    },
+    {
+      "name": "test_embed_preserves_source_and_existing_output[False]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.004,
+      "status": "passed"
+    },
+    {
+      "name": "test_embed_preserves_source_and_existing_output[True]",
+      "class": "group5_tests.test_audio_watermark",
+      "seconds": 0.004,
+      "status": "passed"
+    },
+    {
+      "name": "test_picture_only_roundtrip_and_unmarked_control[generated-codes0]",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 3.675,
+      "status": "passed"
+    },
+    {
+      "name": "test_picture_only_roundtrip_and_unmarked_control[edited-codes1]",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 3.851,
+      "status": "passed"
+    },
+    {
+      "name": "test_picture_only_roundtrip_and_unmarked_control[both-codes2]",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 4.38,
+      "status": "passed"
+    },
+    {
+      "name": "test_picture_only_roundtrip_and_unmarked_control[both-codes3]",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 4.266,
+      "status": "passed"
+    },
+    {
+      "name": "test_video_sound_roundtrip_and_missing_component",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 13.213,
+      "status": "passed"
+    },
+    {
+      "name": "test_silent_audio_track_retains_visual_detection",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 5.696,
+      "status": "passed"
+    },
+    {
+      "name": "test_video_api_upload_poll_download_detect_and_failure",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 4.4,
+      "status": "passed"
+    },
+    {
+      "name": "test_reject_unsupported_limits_and_invalid_upload",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 0.46,
+      "status": "passed"
+    },
+    {
+      "name": "test_verification_failure_removes_output",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 1.256,
+      "status": "passed"
+    },
+    {
+      "name": "test_deadline_is_enforced_before_tool_run",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "name": "test_blocked_child_process_is_killed_at_deadline",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 0.108,
+      "status": "passed"
+    },
+    {
+      "name": "test_hd_resolution_roundtrip_without_pixel_ceiling[1280-720]",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 1.735,
+      "status": "passed"
+    },
+    {
+      "name": "test_hd_resolution_roundtrip_without_pixel_ceiling[1920-1080]",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 2.033,
+      "status": "passed"
+    },
+    {
+      "name": "test_minimum_and_even_dimensions_still_required[95-96]",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 0.002,
+      "status": "passed"
+    },
+    {
+      "name": "test_minimum_and_even_dimensions_still_required[96-95]",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "name": "test_minimum_and_even_dimensions_still_required[1279-720]",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "name": "test_minimum_and_even_dimensions_still_required[1280-719]",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "name": "test_duration_and_frame_rate_boundaries[60-0.25]",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 2.569,
+      "status": "passed"
+    },
+    {
+      "name": "test_duration_and_frame_rate_boundaries[60-30]",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 16.928,
+      "status": "passed"
+    },
+    {
+      "name": "test_duration_and_frame_rate_boundaries[30000/1001-0.4]",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 2.823,
+      "status": "passed"
+    },
+    {
+      "name": "test_exceeds_ac03_limits_rejected[4098-2160-60-1]",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 0.002,
+      "status": "passed"
+    },
+    {
+      "name": "test_exceeds_ac03_limits_rejected[3840-2160-61-1]",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 0.002,
+      "status": "passed"
+    },
+    {
+      "name": "test_exceeds_ac03_limits_rejected[256-144-60-30.1]",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "name": "test_approved_optional_audio_policy[0.25-False]",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 4.581,
+      "status": "passed"
+    },
+    {
+      "name": "test_approved_optional_audio_policy[12-True]",
+      "class": "group5_tests.test_video_watermark",
+      "seconds": 7.697,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_duration_immediately_around_30_seconds[29999-True]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 11.073,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_duration_immediately_around_30_seconds[30000-True]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 10.891,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_duration_immediately_around_30_seconds[30001-False]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 1.238,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_fps_immediately_around_60[59999/1000-True]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 1.165,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_fps_immediately_around_60[60-True]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 1.393,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_fps_immediately_around_60[60001/1000-False]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 0.243,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_audio_policy_around_five_seconds[4999-False]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 2.375,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_audio_policy_around_five_seconds[5000-True]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 2.509,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_audio_policy_around_five_seconds[5001-True]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 2.773,
+      "status": "passed"
+    },
+    {
+      "name": "test_near_silence_policy_with_lossless_audio[0-False]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 1.98,
+      "status": "passed"
+    },
+    {
+      "name": "test_near_silence_policy_with_lossless_audio[1-False]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 2.037,
+      "status": "passed"
+    },
+    {
+      "name": "test_near_silence_policy_with_lossless_audio[2-True]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 2.217,
+      "status": "passed"
+    },
+    {
+      "name": "test_near_silence_policy_with_lossless_audio[10-True]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 2.364,
+      "status": "passed"
+    },
+    {
+      "name": "test_encoding_cannot_silently_downgrade_required_source_audio",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 6.665,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_damaged_mp4_never_yields_downloadable_success[half-file]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 0.368,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_damaged_mp4_never_yields_downloadable_success[broken-sample]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 0.562,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_damaged_mp4_never_yields_downloadable_success[missing-header]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 0.394,
+      "status": "passed"
+    },
+    {
+      "name": "test_alternative_mp4_video_codecs[mpeg4]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 2.184,
+      "status": "passed"
+    },
+    {
+      "name": "test_alternative_mp4_video_codecs[libx264]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 2.092,
+      "status": "passed"
+    },
+    {
+      "name": "test_alternative_mp4_video_codecs[libx265]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 2.426,
+      "status": "passed"
+    },
+    {
+      "name": "test_concurrent_uploads_respect_queue_capacity",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 0.436,
+      "status": "passed"
+    },
+    {
+      "name": "test_total_record_capacity_returns_429_without_saving_upload",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 1.584,
+      "status": "passed"
+    },
+    {
+      "name": "test_disk_full_failure_has_no_download_or_partial_files[upload]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 0.058,
+      "status": "passed"
+    },
+    {
+      "name": "test_disk_full_failure_has_no_download_or_partial_files[processing]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 0.115,
+      "status": "passed"
+    },
+    {
+      "name": "test_disk_full_failure_has_no_download_or_partial_files[database]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 0.05,
+      "status": "passed"
+    },
+    {
+      "name": "test_abrupt_worker_kill_and_restart_recovers_job_and_removes_partials[kill]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 6.212,
+      "status": "passed"
+    },
+    {
+      "name": "test_abrupt_worker_kill_and_restart_recovers_job_and_removes_partials[terminate]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 6.648,
+      "status": "passed"
+    },
+    {
+      "name": "test_required_source_audio_cannot_be_bypassed_by_output_classification",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 2.546,
+      "status": "passed"
+    },
+    {
+      "name": "test_worker_timeout_cleans_scratch_and_blocks_download",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 1.58,
+      "status": "passed"
+    },
+    {
+      "name": "test_output_size_limit_never_exposes_partial_result",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 1.059,
+      "status": "passed"
+    },
+    {
+      "name": "test_video_upload_size_boundaries[99999999-202]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 0.082,
+      "status": "passed"
+    },
+    {
+      "name": "test_video_upload_size_boundaries[100000000-202]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 0.091,
+      "status": "passed"
+    },
+    {
+      "name": "test_video_upload_size_boundaries[100000001-413]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 0.037,
+      "status": "passed"
+    },
+    {
+      "name": "test_unsupported_media_structure_has_clear_validation_error[rotation]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 0.399,
+      "status": "passed"
+    },
+    {
+      "name": "test_unsupported_media_structure_has_clear_validation_error[multiple-audio]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 0.502,
+      "status": "passed"
+    },
+    {
+      "name": "test_unsupported_media_structure_has_clear_validation_error[audio-only]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 0.499,
+      "status": "passed"
+    },
+    {
+      "name": "test_unsupported_media_structure_has_clear_validation_error[variable-rate]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 0.582,
+      "status": "passed"
+    },
+    {
+      "name": "test_restart_recovery_preserves_completed_jobs_and_fails_queued",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 0.094,
+      "status": "passed"
+    },
+    {
+      "name": "test_real_100mb_mp4_acceptance_and_one_byte_over_rejection",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 4.112,
+      "status": "passed"
+    },
+    {
+      "name": "test_portrait_and_scene_change_visual_recovery[True]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 2.683,
+      "status": "passed"
+    },
+    {
+      "name": "test_portrait_and_scene_change_visual_recovery[False]",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 3.68,
+      "status": "passed"
+    },
+    {
+      "name": "test_temporal_recovery_requires_valid_ecc_crc_and_rejects_conflicts",
+      "class": "group5_tests.test_video_edges",
+      "seconds": 0.003,
+      "status": "passed"
+    }
+  ]
+}

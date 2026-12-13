@@ -7,6 +7,10 @@ the pod API description in [`../updated_project.yaml`](../updated_project.yaml)
 (v0.2.1), and the requirements and acceptance criteria (REQ-01 to REQ-04,
 AC-01 to AC-04) in our graded Phase 2 document.
 
+*Last updated: December 12, 2026, 8:18 PM EST. Every result below states when
+it was produced and on which code; see "Change history" at the end for when
+each part of the tester changed. Times are US Eastern.*
+
 ## Which contract this tester checks
 
 The tester follows `updated_project.yaml`: creation requests send `ai_status`
@@ -87,6 +91,13 @@ default). Check it with `docker version`.
 docker build -t watermarking-local .
 ```
 
+If the build stops at `RUN pip install` with `ReadTimeoutError ...
+files.pythonhosted.org ... Read timed out`, the download stalled (seen on
+December 12, 2026 on a ~660 kB/s connection). Run the same command again:
+the finished steps, including the audiowmark compile, are cached, so the retry
+starts at the pip step. If it keeps failing, turn off any VPN or Tailscale
+exit node and retry.
+
 **2. Start our system and tester** in one container. Leave this window open:
 
 ```powershell
@@ -146,7 +157,12 @@ $env:TESTER_OWN_SYSTEM_URLS = "http://127.0.0.1:8080/system"
 
 Outside Docker, `test_our_tester_against_our_system` fails at T-04 because our
 real system cannot process WAV without audiowmark; every other self-test should
-pass.
+pass. Inside the Docker image all self-tests pass (51 of 51 on December 12,
+2026). To run them there, with the image from Option 1 built:
+
+```powershell
+docker run --rm --mount "type=bind,source=$((Get-Location).Path),target=/workspace,readonly" --workdir /workspace --entrypoint sh watermarking-local -c "python -m pip install -q --target /tmp/test-deps -r requirements-dev.txt && PYTHONPATH=/tmp/test-deps:/workspace python -m pytest pod_system_tester/selftest -q -p no:cacheprovider"
+```
 
 To see a fully passing report, start the mock system with
 `python -m pod_system_tester.mock_system` (port 8002) and use
@@ -190,13 +206,39 @@ Coverage records what the suite reached, not whether the system was correct;
 
 ## Results
 
-### Docker run of the current code (Option 1)
+### Docker run of the current code (Option 1), December 12, 2026
 
-**Not run yet.** Docker Desktop was not installed when this README was
-updated. Record the first Option 1 result here: date, commit, outcome counts
-and the four coverage lines.
+Image `watermarking-local` built at 8:05 PM EST from branch `tester`, commit
+`4e96282` (tester code as of `1e9316c`; later commits changed documentation
+only). Container started with
+`TESTER_OWN_SYSTEM_URLS=http://127.0.0.1:8000/system`; tools inside:
+audiowmark 0.6.5, ffprobe 5.1.9. Windows 11 host, Docker Desktop.
 
-### Local run without Docker (Option 2), December 12, 2026
+**Cross-team suite (`run_remote`), 8:11 PM EST: 25 pass, 0 fail, 0 error,
+0 skip.** Report format: OK.
+
+- Every format embeds and detects: PNG, JPEG, WAV, MP3 and MP4 jobs completed
+  (T-02 to T-06), marked files were detected (T-07 to T-11) and unmarked files
+  were not (T-12 to T-16). T-18: 10 of 10 detections correct (100%).
+- T-17 recovered the expected payload `03020305000059e8ed687f6d5776`.
+- Every expected error was correct: 415 for GIF (embed and detect), 400 for a
+  missing file and for five AI tools, 404 for unknown jobs, 413 for a
+  104,857,601-byte upload.
+- **Coverage:** code 801/1090 lines; component 7/7; system 4/4; model 3/6
+  (M5-1, M5-2, M5-4 evaluated; M5-3 playability, M5-5 boundary files and M5-6
+  measurement have no tests yet; see [`MODEL_COVERAGE.md`](MODEL_COVERAGE.md)).
+
+**Application test suites (`p5_test_integration.py`, what CI runs), 8:12 to
+8:15 PM EST: 100 passed in 205 s** (`test_hosted_integration.py` 4, audio 29,
+video 25, video edge cases 42). JSON report:
+`p5-test-reports/run-n6ythbsw/results.json`.
+
+**Tester self-tests inside the image, 8:15 to 8:17 PM EST: 51 passed in 80 s.**
+
+These are local Docker results for the undeployed code, not results from the
+Lightsail deployment.
+
+### Local run without Docker (Option 2), December 12, 2026, 7:41 PM EST
 
 Commit `1e9316c` on branch `tester`, Windows 11, Python 3.12, no audiowmark or
 ffmpeg. Report format: OK.
@@ -215,10 +257,11 @@ ffmpeg. Report format: OK.
 These numbers describe this machine, not the system's real audio/video
 behavior. Use the Docker run for that.
 
-### Self-tests, December 12, 2026
+### Self-tests on Windows without Docker, December 12, 2026, 3:47 PM EST
 
-Windows, no Docker: 50 passed, 1 failed. The failure is
-`test_our_tester_against_our_system` (T-04, missing audiowmark), as explained above.
+Commit `1e9316c`: 50 passed, 1 failed. The failure is
+`test_our_tester_against_our_system` (T-04, missing audiowmark); the same
+tests all pass inside Docker (see above).
 
 ### Earlier results (historical, older code and older coverage rules)
 
@@ -234,7 +277,9 @@ Windows, no Docker: 50 passed, 1 failed. The failure is
 
 ## Known issues found by the tester
 
-- **Misleading error message (our system):** when audio processing fails, our
+Open as of December 12, 2026.
+
+- **Misleading error message (our system), found December 12, 2026:** when audio processing fails, our
   system answers 500 with "Media processing is unavailable or this MP4 could
   not be decoded" even for WAV and MP3 uploads
   (`watermark_service/main.py`, upload and detect handlers). Phase 5 asks for
@@ -247,7 +292,9 @@ Windows, no Docker: 50 passed, 1 failed. The failure is
   which is private; graders may not be able to open it.
   Change it with `TESTER_MODEL_MAPPING_URL`.
 - **Deployed tester is older:** the Lightsail deployment does not include the
-  coverage changes of December 12, 2026 until it is redeployed.
+  coverage changes of December 12, 2026 until it is redeployed. The live system
+  also still uses audiowmark strength 10 (strength 20 was committed on
+  December 7, 2026).
 
 ## Putting it on AWS Lightsail
 
@@ -317,3 +364,23 @@ Our own choices:
 - **Fixtures:** small files built in advance (images 1024×1024, the minimum in
   our Phase 2 design; 2-second audio and video), so every run uploads exactly
   the same bytes.
+
+## Change history
+
+When each part of this tester changed, newest first. Commits are on branch
+`tester` unless noted; full details are in [`../JOURNAL.md`](../JOURNAL.md) and
+`git log`. Times are US Eastern.
+
+| Date | Commit | Change |
+| --- | --- | --- |
+| December 12, 2026, 8:18 PM | (this update) | Recorded the first Docker results (25/25 suite, 100/100 application tests, 51/51 self-tests), added dates throughout, the Docker self-test command, the pip-timeout tip and this history. |
+| December 12, 2026, 7:43 PM | `4e96282` | README rewritten: Docker as the recommended way to test the undeployed system, coverage rules, results, known issues. |
+| December 12, 2026, 3:47 PM | `1e9316c` | `coverage.model` (Phase 5 design requirements M5-1 to M5-6) for reports on our own system; `MODEL_COVERAGE.md`; `report_check` enforces the include/omit rule. |
+| December 12, 2026, 3:19 PM | `385e7ac` | Coverage counts only evaluated criteria (errors no longer count) and only components the target ran (4xx rejections no longer count); `no_video` mock mode. |
+| December 7, 2026 | `2a4ce09` (main) | Self-test expects T-04 (2-second WAV) to pass after audiowmark strength moved from 10 to 20. |
+| November 22, 2026 | `0492319` | Our system reports real code coverage from `/test/report` (`watermark_service/code_coverage.py`). |
+| November 16, 2026 | `f8151e0` (feature/watermark) | Video watermarking work; T-06 expects MP4 to embed and verify. |
+| November 14, 2026 | `cde2fc9` (feature/audiowmark-integration) | Self-tests and README aligned with audiowmark WAV/MP3 processing (T-04 expected to report a verification error for the 2-second fixture at strength 10). |
+| November 10, 2026 | `a2cf2f1` (main) | Folder renamed from `tester/` to `pod_system_tester/`. |
+| October 31, 2026 | `54635de`, `a292abb` (main) | Tester aligned with the survey-based backend; Deployment 5 results recorded. |
+| October 17, 2026 | `56abaa1`, `b830847` (main) | First tester (T-01 to T-25), mock system, self-tests, and hosting at `/tester`. |
