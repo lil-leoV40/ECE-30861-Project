@@ -18,7 +18,7 @@ Run them locally (with the project virtual environment):
 ```powershell
 .\.myEnv\Scripts\python.exe -m pip install -r requirements-ci.txt
 .\.myEnv\Scripts\ruff.exe check .
-.\.myEnv\Scripts\bandit.exe -q -r watermark_service pod_system_tester wsgi.py scripts -x ./pod_system_tester/selftest,./scripts/tests -ll -ii -b ci/bandit-baseline.json
+.\.myEnv\Scripts\bandit.exe -q -r watermark_service pod_system_tester wsgi.py scripts -x pod_system_tester/selftest,scripts/tests -ll -ii -b ci/bandit-baseline.json
 .\.myEnv\Scripts\pip-audit.exe -r requirements.txt
 ```
 
@@ -97,6 +97,17 @@ upgrade, the full application, self-test and pod suites were run in Docker;
 the results are under "Verification of the upgrade" below. pip-audit is now a
 CI gate. **The Lightsail deployment still runs Pillow 12.3.0 until it is
 redeployed.**
+
+### First GitHub Actions run, December 12, 2026, about 10:45 PM EST
+
+Commit `a0c7fda` on branch `tester`. ruff passed. The bandit gate passed (only
+the 3 baseline findings). pip-audit: 0 vulnerabilities in 20 packages.
+**Correction:** in that run the bandit exclusion `-x ./pod_system_tester/selftest,./scripts/tests`
+did not match on Linux, so the full report (`bandit-all.json`) listed 199 low
+findings, 172 of them `assert` statements in the test folders. The gate's
+result was unaffected (no medium or high findings in tests). The exclusion
+now omits the `./` prefix; checked in the Linux image, bandit reports 39
+findings (36 low, 3 baseline), none in test folders.
 
 ### Verification of the upgrade
 

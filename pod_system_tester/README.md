@@ -7,7 +7,7 @@ the pod API description in [`../project.yaml`](../project.yaml) (v0.2.0), and
 the requirements, acceptance criteria (REQ-01 to REQ-04, AC-01 to AC-04) and
 Phase 5 milestone in our graded Phase 2 document.
 
-*Last updated: December 12, 2026, 10:32 PM EST. Every result below states when
+*Last updated: December 12, 2026, 11:21 PM EST. Every result below states when
 it was produced and on which code; see "Change history" at the end for when
 each part of the tester changed. Times are US Eastern.*
 
@@ -272,6 +272,22 @@ Coverage records what the suite reached, not whether the system was correct;
 
 ## Results
 
+### First GitHub Actions run, December 12, 2026, about 10:45 PM EST
+
+Workflow `P5 integration tests` on branch `tester`, commit `a0c7fda`
+(03:45 UTC on December 13). Artifacts downloaded and checked by hand:
+
+- `p5-integration-results` (run `run-l520qek1`): **162 passed, 0 failed,
+  0 skipped** (4 hosted-integration, 29 audio, 25 video, 42 video-edge and 62
+  tester self-tests). The archive also contained five older committed run
+  folders; CI now removes those first so it holds only the new run.
+- `pod-suite-report` (session `3033e83a-fc1b-44f5-a1a7-1e39db81a16c`):
+  **40 of 40 pass**; coverage code 818/1090, component 7/7, system 4/4,
+  model 6/6; report format valid, including the own-system `model` rule.
+- `static-analysis-reports`: pip-audit **0 vulnerabilities** in 20 packages
+  (Pillow 13.0.0); bandit gate passed (only the 3 baseline medium/high
+  findings).
+
 ### CI commands run locally, December 12, 2026, 10:22 to 10:31 PM EST
 
 The integration job of the new CI workflow, run on this machine before it is
@@ -498,7 +514,8 @@ When each part of this tester changed, newest first. Commits are on branch
 
 | Date | Commit | Change |
 | --- | --- | --- |
-| December 12, 2026, 10:32 PM | Change 6 (this update) | CI: `static-checks` job (ruff, bandit, pip-audit), tester self-tests added to `p5_test_integration.py`, 40-test pod suite run with `run_remote --strict`; runs on `tester` pushes too. Lint fixes in tester code. Pillow upgraded from 12.3.0 to 13.0.0 (42 advisories). |
+| December 12, 2026, 11:21 PM | (this update) | Recorded the first GitHub Actions run (162/162, 40/40, static checks clean); fixed the bandit test-folder exclusion on Linux and the integration artifact holding old runs. |
+| December 12, 2026, 10:32 PM | `a0c7fda` | CI: `static-checks` job (ruff, bandit, pip-audit), tester self-tests added to `p5_test_integration.py`, 40-test pod suite run with `run_remote --strict`; runs on `tester` pushes too. Lint fixes in tester code. Pillow upgraded from 12.3.0 to 13.0.0 (42 advisories). |
 | December 12, 2026, 9:53 PM | `53802a2` | T-33 video playability (ffprobe), T-34 to T-38 AC-03 boundary videos (30 s with audio, 0.4 s, 144p, 4K, 60 fps), T-39 boundary accuracy, T-40 corrupt MP4; every Phase 5 design requirement now has tests (model 6/6 on our system); `bad_video` mock mode; `make_fixtures.py edges`. |
 | December 12, 2026, 9:02 PM | `f758fb6` | Contract is `../project.yaml` v0.2.0; audio and video kept as Phase 2 requirements (option A); T-19, T-21, T-25 send a valid survey; new T-26 to T-32 (409 unfinished result, 400 detect without file, five invalid surveys); schema checks for Job, DetectionResult and payload; mock follows v0.2.0 and has an `old_contract` mode. |
 | December 12, 2026, 8:18 PM | `a96d607` | Recorded the first Docker results (25/25 suite, 100/100 application tests, 51/51 self-tests), added dates throughout, the Docker self-test command, the pip-timeout tip and this history. |

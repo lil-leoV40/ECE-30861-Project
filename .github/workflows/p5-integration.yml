@@ -38,10 +38,10 @@ jobs:
         run: |
           mkdir -p static-reports
           bandit -q -r watermark_service pod_system_tester wsgi.py scripts \
-            -x ./pod_system_tester/selftest,./scripts/tests \
+            -x pod_system_tester/selftest,scripts/tests \
             -f json -o static-reports/bandit-all.json || true
           bandit -q -r watermark_service pod_system_tester wsgi.py scripts \
-            -x ./pod_system_tester/selftest,./scripts/tests \
+            -x pod_system_tester/selftest,scripts/tests \
             -ll -ii -b ci/bandit-baseline.json
 
       - name: Dependency audit (pip-audit, fails on any known vulnerability)
@@ -83,7 +83,11 @@ jobs:
       # Builds the image and runs the application tests plus the tester's
       # self-tests inside it (TEST_MODULES in p5_test_integration.py).
       - name: Run integration tests and tester self-tests in Docker
-        run: python3 p5_test_integration.py
+        run: |
+          # Committed reports from earlier runs live in p5-test-reports/; remove
+          # them from this throwaway checkout so the artifact holds only this run.
+          rm -rf p5-test-reports/run-*
+          python3 p5_test_integration.py
 
       - name: Upload JSON test report
         if: ${{ !cancelled() }}

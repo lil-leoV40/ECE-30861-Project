@@ -447,3 +447,41 @@ by them.
   differences: the workflow uses Linux paths, `actions/setup-python`, and a
   virtual environment for the runner.
 - Lightsail still runs Pillow 12.3.0 until it is redeployed.
+
+---
+
+## December 12, 2026, 11:21 PM EST: First GitHub CI run recorded; two CI fixes
+
+**What:**
+
+- Recorded the results of the first GitHub Actions run of commit `a0c7fda` in
+  the tester README and `docs/static-analysis.md`. The user pushed `tester`
+  and downloaded the three artifacts into `Project Documents`:
+  - 162 of 162 integration tests and self-tests passed, with 0 skips.
+  - The pod suite passed 40 of 40, with coverage code 818/1090, component
+    7/7, system 4/4 and model 6/6.
+  - pip-audit found 0 vulnerabilities, and the bandit gate passed.
+- `.github/workflows/p5-integration.yml`:
+  - The bandit exclusion paths no longer start with `./`, a prefix that
+    does not match on Linux.
+  - The integration step now removes the committed `p5-test-reports/run-*`
+    folders from the CI checkout before running, so the artifact holds only
+    the new run.
+- `docs/static-analysis.md`: same exclusion fix in the local command, and a
+  correction note.
+
+**Why:** The bandit report covered the test folders, which the docs said it
+did not. That gave 172 extra `assert` findings, although the gate's result
+was unaffected. The integration artifact also mixed five older committed
+runs with the new one, which would confuse anyone citing it as evidence.
+
+**Verified:**
+
+- In the Linux image, the new exclusion gives 39 findings (36 low, 3 in the
+  baseline), none in test folders, and the gate exits 0.
+- The workflow YAML parses.
+- I first said the pod-suite step had probably failed, because its artifact
+  was not in the first download. That was wrong: the artifact exists and
+  shows 40 of 40.
+- The workflow change itself has not run on GitHub yet; it will on the next
+  push.
