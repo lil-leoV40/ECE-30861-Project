@@ -7,7 +7,7 @@ the pod API description in [`../project.yaml`](../project.yaml) (v0.2.0), and
 the requirements, acceptance criteria (REQ-01 to REQ-04, AC-01 to AC-04) and
 Phase 5 milestone in our graded Phase 2 document.
 
-*Last updated: December 12, 2026, 11:21 PM EST. Every result below states when
+*Last updated: December 13, 2026, 1:14 PM EST. Every result below states when
 it was produced and on which code; see "Change history" at the end for when
 each part of the tester changed. Times are US Eastern.*
 
@@ -210,6 +210,74 @@ artifacts.
 malformed or a test failed or errored. Without `--strict` it always exits 0,
 which is what cross-team runs need. Static-check details and results:
 [`../docs/static-analysis.md`](../docs/static-analysis.md).
+
+## Running our tester against another team's system (added December 13, 2026)
+
+This is how to produce a cross-team report (Phase 6, Q6), the same way a
+grader does: our **deployed** tester on Lightsail calls the other team's
+deployed system over HTTP, and `run_remote` drives the run from your machine.
+Our URLs are in [`../deploy/ENDPOINT_REGISTRY.md`](../deploy/ENDPOINT_REGISTRY.md).
+
+**Before you start**
+
+1. **Redeploy** the current `tester` branch to Lightsail
+   ([`../scripts/RELEASING.md`](../scripts/RELEASING.md)). Otherwise the
+   hosted tester runs an older test set, not T-01 to T-40.
+2. **Get the other team's `/system` base URL** from them, with no `/test`
+   suffix.
+3. **Check that their hostname is approved.** The hosted tester only accepts
+   targets whose host is in `TESTER_ALLOWED_HOSTS`, and a release keeps the
+   live list. A target that isn't allowed is rejected at `/test/setup`, and
+   `run_remote` stops after printing the `setup -> HTTP ...` line.
+4. **Tell the other team first.** The run sends real traffic: about 40 tests,
+   watermark jobs, and one deliberate 100 MB upload (T-25). Run it while
+   their service is up. The hosted tester allows one run at a time; a second
+   run while one is in progress returns 409.
+
+**Run it** from the repository root, in PowerShell:
+
+```powershell
+.\.myEnv\Scripts\python.exe -m pod_system_tester.run_remote `
+    --tester <our Lightsail tester URL> `
+    --target <their system URL>
+```
+
+Do not add `--strict`, which is for CI. Do not add their URL to
+`TESTER_OWN_SYSTEM_URLS`; because it isn't there, the report correctly leaves
+out `coverage.model`. A full run takes about one to two minutes.
+
+**Where the results are**
+
+`run_remote` runs on your machine, so the results come back there:
+
+1. **Your terminal.** First `setup -> HTTP 201` with the session ID, then one
+   line per test (ID, PASS/FAIL/ERROR/SKIP, the source for errors, and the
+   message), then the coverage totals, `Report format: OK`, and
+   `Saved report_<session_id>.json`.
+2. **`report_<session_id>.json`** in the folder you ran the command from (the
+   repository root). It is the full report in the grader's format. It is
+   git-ignored; move it into the team's documents folder to keep it.
+   To recheck it: `python -m pod_system_tester.report_check report_<session_id>.json`.
+3. **On Lightsail.** The hosted tester keeps the report, so it can be fetched
+   again with `GET <our Lightsail tester URL>/test/report?session_id=<session_id>`.
+   `run_remote` also falls back to this if the `/test/run` connection drops
+   (it waits up to 330 seconds). A redeploy can clear this copy, so the local
+   file is the one to keep.
+
+**Reading the results**
+
+- `fail` on a test that checks `project.yaml` v0.2.0 (for example T-26 to
+  T-32: survey validation, 409 for an unfinished job, 400 for detect without
+  a file) is a real finding: the other teams have had that version since
+  November 1, 2026.
+- `fail` on an audio or video test may only mean the team has not built that
+  "planned" feature yet. Report these separately from defects.
+- `error` with source `tester` means a bug in our tester; investigate it
+  before citing the report. `error` with source `system` means their system
+  did not respond properly.
+
+Also ask the other team to run their tester against our system and keep that
+report, so both directions are covered.
 
 ## What the service tests check
 
@@ -514,7 +582,8 @@ When each part of this tester changed, newest first. Commits are on branch
 
 | Date | Commit | Change |
 | --- | --- | --- |
-| December 12, 2026, 11:21 PM | (this update) | Recorded the first GitHub Actions run (162/162, 40/40, static checks clean); fixed the bandit test-folder exclusion on Linux and the integration artifact holding old runs. |
+| December 13, 2026, 1:14 PM | (this update) | Added "Running our tester against another team's system": steps, the allowed-hosts check, where the results are, and how to read them. |
+| December 12, 2026, 11:21 PM | `4185eaf` | Recorded the first GitHub Actions run (162/162, 40/40, static checks clean); fixed the bandit test-folder exclusion on Linux and the integration artifact holding old runs. |
 | December 12, 2026, 10:32 PM | `a0c7fda` | CI: `static-checks` job (ruff, bandit, pip-audit), tester self-tests added to `p5_test_integration.py`, 40-test pod suite run with `run_remote --strict`; runs on `tester` pushes too. Lint fixes in tester code. Pillow upgraded from 12.3.0 to 13.0.0 (42 advisories). |
 | December 12, 2026, 9:53 PM | `53802a2` | T-33 video playability (ffprobe), T-34 to T-38 AC-03 boundary videos (30 s with audio, 0.4 s, 144p, 4K, 60 fps), T-39 boundary accuracy, T-40 corrupt MP4; every Phase 5 design requirement now has tests (model 6/6 on our system); `bad_video` mock mode; `make_fixtures.py edges`. |
 | December 12, 2026, 9:02 PM | `f758fb6` | Contract is `../project.yaml` v0.2.0; audio and video kept as Phase 2 requirements (option A); T-19, T-21, T-25 send a valid survey; new T-26 to T-32 (409 unfinished result, 400 detect without file, five invalid surveys); schema checks for Job, DetectionResult and payload; mock follows v0.2.0 and has an `old_contract` mode. |

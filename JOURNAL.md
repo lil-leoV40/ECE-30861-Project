@@ -485,3 +485,29 @@ runs with the new one, which would confuse anyone citing it as evidence.
   shows 40 of 40.
 - The workflow change itself has not run on GitHub yet; it will on the next
   push.
+
+---
+
+## December 13, 2026, 1:14 PM EST: Tester README, cross-team run instructions
+
+**What:** Added a section to `pod_system_tester/README.md`, "Running our
+tester against another team's system". It covers:
+
+- the steps before a run: redeploy, get the other team's URL, check the
+  allowed hosts, and tell the other team;
+- the `run_remote` command, using our Lightsail tester;
+- where the results end up: the terminal, `report_<session_id>.json`, and
+  `GET /test/report` on Lightsail;
+- how to read `fail` and `error` results in a cross-team report.
+
+I also updated the "Last updated" date and the change history.
+
+**Why:** The user asked to record these instructions in the README, to
+prepare the Phase 6 Q6 cross-team runs with Group 4. While checking
+`deploy/ENDPOINT_REGISTRY.md` I found that the hosted tester only accepts
+targets in `TESTER_ALLOWED_HOSTS`. That step was missing from my earlier
+chat instructions, so the README includes it.
+
+**Verified:** No code changed, and nothing was sent to any service. The
+command's flags and output lines match `run_remote.py`, and
+`report_*.json` is in `.gitignore`.
