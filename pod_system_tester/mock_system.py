@@ -12,10 +12,12 @@ of the uploaded bytes. Most PNG/JPEG/WAV/MP3/MP4 readers ignore trailing data.
 
 Run it:   python -m pod_system_tester.mock_system           -> http://127.0.0.1:8002
           python -m pod_system_tester.mock_system broken    -> a misbehaving version
-Modes:    good | broken | setup_fail | slow | no_video | old_contract
+Modes:    good | broken | setup_fail | slow | no_video | old_contract | bad_video
           no_video answers 415 to every MP4, like a system without video support.
           old_contract follows the v0.1.0 contract: no survey; an optional
           free-text 'payload' (at most 64 characters) is embedded instead.
+          bad_video returns a damaged MP4 (its first half), which still
+          "detects" as watermarked but cannot be played.
 """
 
 import sys
@@ -121,9 +123,13 @@ def create_mock_app(mode="good"):
         data = f.read()
         if len(data) > MAX_FILE:
             return project_error(413, "payload_too_large", "The file exceeds the 100 MB limit.")
+        if kind[1] == "video" and b"moov" not in data and mode != "broken":
+            return project_error(400, "bad_request", "Upload a valid, decodable MP4 video.")
         job_id = str(uuid.uuid4())
         marked = data if (mode == "broken" and kind[1] == "audio") \
             else data + MARK + (payload or "").encode()
+        if mode == "bad_video" and kind[1] == "video":
+            marked = data[:len(data) // 2] + MARK + (payload or "").encode()
         job = {"id": job_id, "status": "queued", "mediaKind": kind[1],
                "createdAt": datetime.now(timezone.utc).isoformat(),
                "resultUrl": None, "error": None}

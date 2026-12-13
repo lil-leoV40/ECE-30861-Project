@@ -297,3 +297,79 @@ the user asked. The 413 test for `/detect` was left out, as the user decided.
 - v0.2.0 calls itself "branch-local" and calls audio and video "planned".
 - Group 4 was not tested; their system is likely to fail T-17, T-22 and
   T-28 to T-32 if it still follows v0.1.0.
+
+---
+
+## December 12, 2026, 9:53 PM EST: Change 4, video playability, AC-03 boundary videos and corrupt MP4 (T-33 to T-40)
+
+**What:**
+
+- New fixtures in `pod_system_tester/fixtures/` (1.5 MB in total), made with
+  `python -m pod_system_tester.make_fixtures edges` inside the Docker image
+  (ffmpeg 5.1.9). The new `edges` option leaves the existing fixtures
+  unchanged.
+  - `edge_30s.mp4`: exactly 30 s, 320x180, 10 fps, with AAC audio.
+  - `edge_short.mp4`: 0.4 s.
+  - `edge_144p.mp4`: 256x144.
+  - `edge_4k.mp4`: 3840x2160, 1 s.
+  - `edge_60fps.mp4`: 60 fps.
+  - `corrupt.mp4`: the first half of `sample.mp4`, with no `moov` index.
+- `pod_system_tester/suite.py`:
+  - T-33: the T-06 MP4 is playable. ffprobe on the tester decodes every frame
+    without errors, and the size, frame rate (within 1%), duration (within
+    0.1 s or two frames), frame count (within 2) and audio track match the
+    upload.
+  - T-34 to T-38: one test per AC-03 boundary video. The original must not be
+    detected, the job must complete, the download must be playable, and the
+    download must be detected.
+  - T-39: at least 90% of those 10 detections are correct.
+  - T-40: a corrupt MP4 must get a 4xx with a contract Error body, or a job
+    that ends `failed` with a message.
+  - Without ffprobe, the playability checks report `error` with source
+    `tester`.
+  - Model mapping:
+    - M5-1 gains T-34.
+    - M5-3 maps to T-33 to T-38.
+    - M5-4 gains T-40.
+    - M5-5 maps to T-18 and T-34 to T-39.
+    - M5-6 maps to T-18, T-33 and T-39.
+    - Every requirement now has tests.
+- `config.py`: new setting `TESTER_PROBE_TIMEOUT` (60 s).
+- `mock_system.py`:
+  - Rejects an MP4 without `moov` with 400.
+  - New `bad_video` mode returns damaged MP4s.
+- Self-tests:
+  - Playability rules; the tester error when ffprobe is missing; real
+    ffprobe on the fixtures and on a damaged video (Docker only); the
+    `bad_video` mock fails T-33 to T-38; T-40 rules; the T-39 skip rule; the
+    fixture list.
+  - Updated expectations for the broken, no_video and own-system model tests.
+  - The end-to-end test against our system expects T-33 to T-40 to pass.
+- `MODEL_COVERAGE.md`, README (test table, playability definition, results,
+  mock modes, setting, change history) and `make_fixtures.py` docstring
+  updated.
+
+**Why:** These are the next planned change. The graded Phase 2 document's
+AC-03 names the boundary cases (30 s, under 0.5 s, 144p, 4K, 60 fps), and
+the Phase 5 milestone requires playable output (M5-3), the 90% target on
+boundary files (M5-5), measured accuracy and playability (M5-6), and clear
+errors for invalid input (M5-4).
+
+**Not included, on purpose:** Over-limit videos (for example 30.5 s or
+61 fps) are not tested. Those limits come from our own v0.2.1 spec, not from
+`project.yaml` v0.2.0 or the Phase 2 document, so other teams are not bound
+by them.
+
+**Verified:**
+
+- Inside the Docker image, 62 of 62 self-tests passed (9:47 to 9:50 PM).
+- On Windows, 59 passed, 2 were skipped (they need ffprobe) and 1 failed
+  (the known T-04 failure without audiowmark).
+- Against our system in Docker, with the suite running inside the container
+  (9:50 PM), 40 of 40 passed in 61 s. Coverage: code 818/1090, component
+  7/7, system 4/4, model 6/6.
+- Before writing the tests, I ran each fixture through our system by hand and
+  compared ffprobe output before and after.
+- The new self-tests were written together with the code. They were not
+  first run against the old code, because they call functions that did not
+  exist before.

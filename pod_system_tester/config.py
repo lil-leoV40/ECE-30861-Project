@@ -30,6 +30,7 @@ REQUEST_TIMEOUT = _number("TESTER_REQUEST_TIMEOUT", 30)   # one HTTP call
 SETUP_TIMEOUT = _number("TESTER_SETUP_TIMEOUT", 30)       # system /test/setup
 JOB_TIMEOUT = _number("TESTER_JOB_TIMEOUT", 60)           # wait for one job
 POLL_INTERVAL = _number("TESTER_POLL_INTERVAL", 1)        # between job polls
+PROBE_TIMEOUT = _number("TESTER_PROBE_TIMEOUT", 60)       # ffprobe decoding one MP4
 # Total time allowed for one /test/run. If it runs out, the tester ABORTS:
 # remaining tests are marked "skip" and /test/run returns 500 (spec rule).
 RUN_BUDGET = _number("TESTER_RUN_BUDGET", 240)

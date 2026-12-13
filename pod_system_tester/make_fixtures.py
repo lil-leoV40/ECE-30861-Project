@@ -2,13 +2,17 @@
 make_fixtures.py - Rebuilds the small media files the tester uploads.
 
 You normally do NOT need to run this: the finished files are already saved in
-tester/fixtures/ and committed to the repo. This script exists so anyone can
+pod_system_tester/fixtures/ and committed to the repo. This script exists so anyone can
 see exactly how they were made (Phase 2, Section 4.2 promised repeatable test
 data with recorded generation steps).
 
 Requirements (only for re-generating): Pillow, and ffmpeg with libmp3lame/libx264.
 
-    python -m tester.make_fixtures
+    python -m pod_system_tester.make_fixtures          # the original fixtures
+    python -m pod_system_tester.make_fixtures edges    # only the video edge cases
+
+The two are separate so that adding the edge cases (December 12, 2026) did not
+regenerate, and so change, the files every earlier run used.
 
 DECISION: the tester ships pre-built files instead of generating them at run
 time. That keeps the hosted tester free of ffmpeg, makes every run upload the
@@ -17,6 +21,17 @@ byte-for-byte same inputs, and keeps the files small so a full run is fast.
 DECISION: images are 1024x1024 because Phase 2, Section 3.3 says that is the
 minimum image size the pod agreed systems must accept. Audio/video are 2 seconds,
 well inside the 30 second limit in AC-03.
+
+Video edge cases (AC-03 boundary cases from the graded Phase 2 document,
+used by T-33 to T-40). All H.264 / yuv420p MP4:
+  edge_30s.mp4    exactly 30 s, 320x180, 10 fps, with a 440 Hz AAC track
+                  (also the only fixture long enough to need the audio mark)
+  edge_short.mp4  0.4 s (under 0.5 s), 320x180, 30 fps, no audio
+  edge_144p.mp4   256x144, 2 s, 10 fps, no audio
+  edge_4k.mp4     3840x2160, 1 s, 10 fps, no audio
+  edge_60fps.mp4  60 fps, 1 s, 320x180, no audio
+  corrupt.mp4     the first half of sample.mp4: starts like an MP4 but the
+                  index ('moov') is missing, so it cannot be decoded
 
 Two files per format:
   sample_*  -> uploaded to /watermark-jobs, then the result is sent to /detect
@@ -103,5 +118,39 @@ def main():
         print(f"{f.name:20s} {f.stat().st_size:>9,d} bytes")
 
 
+EDGE_VIDEOS = {
+    # name: (size, rate, seconds, with_audio)
+    "edge_30s": ("320x180", 10, 30, True),
+    "edge_short": ("320x180", 30, 0.4, False),
+    "edge_144p": ("256x144", 10, 2, False),
+    "edge_4k": ("3840x2160", 10, 1, False),
+    "edge_60fps": ("320x180", 60, 1, False),
+}
+
+
+def make_edges():
+    """The AC-03 boundary videos and one corrupt MP4 (see the module docstring)."""
+    if shutil.which("ffmpeg") is None:
+        raise SystemExit("ffmpeg is required to regenerate fixtures.")
+    for name, (size, rate, seconds, audio) in EDGE_VIDEOS.items():
+        args = ["-f", "lavfi", "-i", f"testsrc2=size={size}:rate={rate}"]
+        if audio:
+            args += ["-f", "lavfi", "-i", "sine=frequency=440:sample_rate=44100"]
+        args += ["-t", str(seconds), "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                 "-preset", "veryfast", "-crf", "28"]
+        args += ["-c:a", "aac", "-b:a", "64k"] if audio else ["-an"]
+        ffmpeg(*args, "-map_metadata", "-1", "-fflags", "+bitexact",
+               str(FIXTURES / f"{name}.mp4"))
+    sample = (FIXTURES / "sample.mp4").read_bytes()
+    (FIXTURES / "corrupt.mp4").write_bytes(sample[:len(sample) // 2])
+    for name in [*EDGE_VIDEOS, "corrupt"]:
+        f = FIXTURES / f"{name}.mp4"
+        print(f"{f.name:20s} {f.stat().st_size:>9,d} bytes")
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    if sys.argv[1:] == ["edges"]:
+        make_edges()
+    else:
+        main()

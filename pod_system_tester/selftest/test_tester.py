@@ -2,6 +2,7 @@
 Self-tests for the tester service. Each test names the spec rule it checks.
 """
 
+import shutil
 import sqlite3
 import time
 from collections import Counter
@@ -11,6 +12,13 @@ import pytest
 from pod_system_tester import client, config, store, suite
 from pod_system_tester.mock_system import create_mock_app
 from pod_system_tester.report_check import problems_in
+
+
+# The playability tests decode MP4s with ffprobe on the tester's machine. Without
+# it (e.g. Windows without ffmpeg) they correctly report error/tester instead.
+HAS_FFPROBE = shutil.which("ffprobe") is not None
+PROBE_TESTS = {"T-33", "T-34", "T-35", "T-36", "T-37", "T-38"}
+needs_ffprobe = pytest.mark.skipif(not HAS_FFPROBE, reason="needs ffprobe (run in Docker)")
 
 
 def setup_and_run(tester, target_url):
@@ -31,7 +39,12 @@ def test_good_target_everything_passes(tester, serve):
     assert run.status_code == 200
     report = run.get_json()
     assert problems_in(report, suite.PLANNED_IDS) == []          # well-formed, every test once
-    assert {r["outcome"] for r in report["results"]} == {"pass"}
+    for r in report["results"]:
+        if r["test_id"] in PROBE_TESTS and not HAS_FFPROBE:
+            assert (r["outcome"], r["source"]) == ("error", "tester"), r
+            assert "ffprobe is not installed" in r["message"]
+        else:
+            assert r["outcome"] == "pass", r
     assert report["coverage"]["code"]["covered"] == 42           # copied from system report
     assert report["coverage"]["component"]["covered"] == 7
     assert report["coverage"]["system"] == {**report["coverage"]["system"], "covered": 4, "total": 4}
@@ -116,6 +129,11 @@ def test_broken_target_gets_fail_and_system_errors(tester, serve):
     assert r["T-11"]["outcome"] == "skip"
     assert r["T-18"]["outcome"] == "fail"              # accuracy below 90%
     assert r["T-19"]["outcome"] == "fail"              # 400 instead of 415
+    assert r["T-33"]["outcome"] == "skip"              # no marked MP4 to play
+    for tid in ("T-34", "T-35", "T-36", "T-37", "T-38"):   # every video job failed
+        assert (r[tid]["outcome"], r[tid]["source"]) == ("error", "system")
+    assert r["T-39"]["outcome"] == "skip"              # no marked boundary video
+    assert r["T-40"]["outcome"] == "pass"              # job 'failed' with a message
     assert (r["T-23"]["outcome"], r["T-23"]["source"]) == ("error", "system")  # 500
 
 
@@ -142,7 +160,7 @@ def test_new_contract_tests_pass_on_a_conforming_system(tester, serve, monkeypat
     monkeypatch.setattr(config, "RUN_OVERSIZE_TEST", False)
     _, run = setup_and_run(tester, serve(create_mock_app("good")))
     r = by_id(run.get_json())
-    assert suite.PLANNED_IDS[-7:] == ["T-26", "T-27", *SURVEY_TESTS]
+    assert suite.PLANNED_IDS[25:32] == ["T-26", "T-27", *SURVEY_TESTS]
     for tid in ["T-26", "T-27", *SURVEY_TESTS]:
         assert r[tid]["outcome"] == "pass", r[tid]
     assert "409" in r["T-26"]["message"]
@@ -193,6 +211,82 @@ def test_job_and_detection_bodies_follow_the_contract_schema():
     body = {"detected": True, "confidence": 0.9, "mediaKind": "image", "payload": "hello"}
     result = suite.judge_detection(ctx, FakeResponse(200, body), "png", True)
     assert result["outcome"] == "fail" and "28 lowercase hex" in result["message"]
+
+
+# --- Video playability, boundary cases, corrupt video (Phase 5, AC-03) ------------------
+
+def info(**changes):
+    base = {"width": 640, "height": 360, "fps": 30.0, "frames": 60, "duration": 2.0,
+            "audio": True}
+    return {**base, **changes}
+
+
+def test_playability_rules():
+    assert suite.playability_problems(info(), info(duration=2.021)) == []   # container rounding
+    for changed, words in ((info(width=320), "size"), (info(fps=25.0), "frame rate"),
+                           (info(duration=1.5), "duration"), (info(frames=40), "frames"),
+                           (info(audio=False), "audio")):
+        problems = suite.playability_problems(info(), changed)
+        assert len(problems) == 1 and words in problems[0], (changed, problems)
+
+
+def test_playability_without_ffprobe_is_a_tester_error(monkeypatch):
+    monkeypatch.setattr(suite.shutil, "which", lambda _name: None)
+    result = suite.check_playable(b"a", b"b")
+    assert (result["outcome"], result["source"]) == ("error", "tester")
+
+
+@needs_ffprobe
+def test_ffprobe_reads_fixtures_and_rejects_damaged_video():
+    sample = suite.probe_video(suite.load_fixture("sample.mp4"))
+    assert (sample["width"], sample["height"], sample["frames"], sample["audio"]) == \
+        (640, 360, 60, True)
+    edge = suite.probe_video(suite.load_fixture("edge_30s.mp4"))
+    assert abs(edge["duration"] - 30) < 0.01 and edge["audio"]
+    with pytest.raises(suite.ProbeError):
+        suite.probe_video(suite.load_fixture("corrupt.mp4"))
+
+
+@needs_ffprobe
+def test_damaged_video_output_fails_playability(tester, serve, monkeypatch):
+    monkeypatch.setattr(config, "RUN_OVERSIZE_TEST", False)
+    _, run = setup_and_run(tester, serve(create_mock_app("bad_video")))
+    r = by_id(run.get_json())
+    for tid in sorted(PROBE_TESTS):
+        assert r[tid]["outcome"] == "fail" and "damaged" in r[tid]["message"], r[tid]
+    assert r["T-06"]["outcome"] == "pass"         # T-06 only checks the bytes changed
+    assert r["T-39"]["outcome"] == "pass"         # detection itself still works
+
+
+def test_corrupt_video_rules():
+    accepted = FakeResponse(202, job())
+    cases = [
+        ([FakeResponse(400, {"code": "bad_request", "message": "Not decodable."})], "pass"),
+        ([FakeResponse(415, {"message": "no code"})], "fail"),
+        ([accepted, FakeResponse(200, job("failed", error="Could not decode the MP4."))], "pass"),
+        ([accepted, FakeResponse(200, job("failed"))], "fail"),
+        ([accepted, FakeResponse(200, job("completed"))], "fail"),
+        ([FakeResponse(500, {"message": "boom"})], "error"),
+    ]
+    for responses, outcome in cases:
+        result = suite.t_corrupt_video(suite.RunContext(FakeClient(*responses)))
+        assert result["outcome"] == outcome, (responses[-1].status_code, result)
+
+
+def test_boundary_accuracy_needs_a_marked_video():
+    ctx = suite.RunContext(None)
+    ctx.edge_samples = [(False, "correct"), (True, "unevaluable")]
+    assert suite.t_edge_accuracy(ctx)["outcome"] == "skip"
+    ctx.edge_samples += [(True, "correct")]
+    assert suite.t_edge_accuracy(ctx)["outcome"] == "pass"
+
+
+def test_edge_fixtures_are_the_ac03_boundary_cases():
+    assert [tid for tid, *_ in suite.EDGE_VIDEOS] == ["T-34", "T-35", "T-36", "T-37", "T-38"]
+    for _tid, fixture, _label in suite.EDGE_VIDEOS:
+        assert suite.looks_like("mp4", suite.load_fixture(fixture)), fixture
+    assert b"moov" not in suite.load_fixture("corrupt.mp4")     # cannot be decoded
+
 
 # --- Coverage accounting (spec "Coverage fields") ------------------------------------
 # component: components the target actually ran for a test.
@@ -249,11 +343,14 @@ def test_own_system_report_has_model_coverage(tester, serve, monkeypatch):
     assert problems_in(report, suite.PLANNED_IDS, same_team=True) == []
     model = report["coverage"]["model"]
     assert model["total"] == len(suite.DESIGN_REQUIREMENTS) == 6
-    # M5-1 (embed MP4), M5-2 (detect MP4), M5-4 (error messages) have tests;
-    # M5-3, M5-5, M5-6 have none yet, so they cannot count as evaluated.
-    assert model["covered"] == 3
     assert config.MODEL_MAPPING_URL in model["basis"]
-    assert "Not evaluated: M5-3, M5-5, M5-6" in model["basis"]
+    if HAS_FFPROBE:
+        assert model["covered"] == 6                          # every requirement evaluated
+    else:
+        # Playability could not be evaluated, so M5-1 (T-34), M5-3, M5-5 and
+        # M5-6 are not evaluated; M5-2 and M5-4 are.
+        assert model["covered"] == 2
+        assert "Not evaluated: M5-1, M5-3, M5-5, M5-6" in model["basis"]
 
 
 def test_model_requirement_needs_every_mapped_test_to_reach_a_verdict(tester, serve, monkeypatch):
@@ -261,8 +358,9 @@ def test_model_requirement_needs_every_mapped_test_to_reach_a_verdict(tester, se
     monkeypatch.setattr(config, "OWN_SYSTEM_URLS", [url + "/"])   # trailing slash still matches
     _, run = setup_and_run(tester, url)
     model = run.get_json()["coverage"]["model"]
-    # T-06 fails (415), which still evaluates M5-1; T-11 is skipped, so M5-2 is not evaluated.
-    assert model["covered"] == 2 and "M5-2" in model["basis"]
+    # T-06 and T-34 fail (415), which still evaluates M5-1; T-11 is skipped, so
+    # M5-2 is not; nor are M5-3, M5-5, M5-6 (T-33 and T-39 skipped).
+    assert model["covered"] == 2 and "Not evaluated: M5-2, M5-3, M5-5, M5-6" in model["basis"]
 
 
 def test_report_check_enforces_model_rule():
@@ -284,8 +382,7 @@ def test_mapping_document_matches_the_code():
         row = next(line for line in text.splitlines() if line.startswith(f"| {rid} "))
         for tid in tests:
             assert tid in row, (rid, tid)
-        if not tests:
-            assert "none yet" in row, rid
+        assert tests, f"{rid} has no tests"
 
 
 def test_default_own_system_is_the_lightsail_deployment():

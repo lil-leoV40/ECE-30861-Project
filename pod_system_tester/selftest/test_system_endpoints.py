@@ -100,6 +100,9 @@ def test_our_tester_against_our_system(system_app, serve, tester):
     assert out["T-26"] in ("pass", "skip")                       # 409, unless the job was too fast
     for tid in ("T-27", "T-28", "T-29", "T-30", "T-31", "T-32"):  # 400 for invalid input
         assert out[tid] == "pass", report["results"]
+    # Video playability, AC-03 boundary videos, boundary accuracy, corrupt MP4.
+    for tid in ("T-33", "T-34", "T-35", "T-36", "T-37", "T-38", "T-39", "T-40"):
+        assert out[tid] == "pass", report["results"]
     code = report["coverage"]["code"]                            # copied from our /test/report
     assert type(code["covered"]) is int and type(code["total"]) is int
     assert 0 < code["covered"] <= code["total"]

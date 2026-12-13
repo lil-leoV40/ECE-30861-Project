@@ -31,8 +31,20 @@ Test plan (always run in this order, each reported exactly once):
   T-28..T-32  POST /watermark-jobs with an invalid survey answers 400:
               unknown ai_status, no ai_status, no ai_tools, a repeated tool,
               a tool outside the contract's list
+  T-33        The MP4 from T-06 is playable: ffprobe decodes every frame without
+              errors, and size, frame rate, duration and audio track match the
+              upload (AC-03, M5-3)
+  T-34..T-38  AC-03 boundary videos (exactly 30 s with audio, 0.4 s, 144p, 4K,
+              60 fps): the original is not detected, the job completes, the
+              download is playable as above, and the download is detected
+  T-39        Detection accuracy over T-34..T-38 is >= 90% (AC-04 on boundary files)
+  T-40        A corrupt MP4 is refused with a clear error: a 4xx with a contract
+              Error body, or a job that ends 'failed' with an error message
   Every Job, DetectionResult and Error body is also checked against the
   contract schema (uuid id, date-time createdAt, 28-hex-digit payload, ...).
+
+The playability checks need ffprobe on the TESTER's machine (the Docker image
+has it). Without it they report error/tester: the tester could not evaluate.
 
 Coverage rules (spec "Coverage fields"; see exercised() and evaluated()):
   component - components the target ran for at least one test. A 4xx
@@ -50,7 +62,12 @@ Outcome rules (from the testing spec):
   skip  - test not executed (e.g. it needed a file an earlier test could not make)
 """
 
+import json
+import os
 import re
+import shutil
+import subprocess
+import tempfile
 import time
 import traceback
 import uuid
@@ -94,17 +111,18 @@ CRITERIA = {
 # A requirement with no tests yet can never count as evaluated.
 DESIGN_REQUIREMENTS = {
     "M5-1": ("Embed machine-readable watermarks into MP4 video and its audio track "
-             "(REQ-03)", ["T-06"]),
+             "(REQ-03)", ["T-06", "T-34"]),
     "M5-2": ("The detector finds the video watermark and reports unmarked video as "
              "unmarked (REQ-03, REQ-04)", ["T-11", "T-16"]),
-    "M5-3": ("Output videos remain undamaged and playable (REQ-03, AC-03)", []),
+    "M5-3": ("Output videos remain undamaged and playable (REQ-03, AC-03)",
+             ["T-33", "T-34", "T-35", "T-36", "T-37", "T-38"]),
     "M5-4": ("Clear error messages for unsupported or invalid input (Phase 5 objective)",
              ["T-19", "T-20", "T-21", "T-22", "T-25", "T-27", "T-28", "T-29",
-              "T-30", "T-31", "T-32"]),
+              "T-30", "T-31", "T-32", "T-40"]),
     "M5-5": ("Detection on standard and boundary-case files meets the 90% target "
-             "(REQ-04, AC-04)", []),
+             "(REQ-04, AC-04)", ["T-18", "T-34", "T-35", "T-36", "T-37", "T-38", "T-39"]),
     "M5-6": ("Generation and detection accuracy and playability are measured "
-             "(REQ-03, REQ-04)", []),
+             "(REQ-03, REQ-04)", ["T-18", "T-33", "T-39"]),
 }
 DESIGN_VERSION = "Graded Phase 2 design document, Phase 5 milestone (Q6.3)"
 
@@ -262,6 +280,7 @@ class RunContext:
         self.marked = {}     # fmt -> watermarked bytes from T-02..T-06
         self.samples = []    # (label, verdict) for the AC-04 accuracy test
         #   verdict: "correct" | "wrong" | "unevaluable"
+        self.edge_samples = []   # the same, for the boundary videos (T-34..T-39)
 
 
 def check_job_body(body, kind):
@@ -288,17 +307,19 @@ def check_job_body(body, kind):
     return problems
 
 
-def embed_and_download(ctx, fmt):
+def embed_and_download(ctx, fmt, fixture=None):
     """
     Upload -> poll -> download. Returns (watermarked_bytes, None) on success,
-    or (None, result_dict) describing what went wrong.
+    or (None, result_dict) describing what went wrong. `fixture` picks another
+    file of the same format (default: the format's sample file).
     """
     spec = FORMATS[fmt]
-    original = load_fixture(spec["sample"])
+    name = fixture or spec["sample"]
+    original = load_fixture(name)
     # This section was modified for this branch's custom payload format.
     form = dict(TEST_SURVEY)
     resp = ctx.client.call("POST", "/watermark-jobs",
-                           files={"file": (spec["sample"], original, spec["mime"])},
+                           files={"file": (name, original, spec["mime"])},
                            data=form)
     if resp.status_code != 202:
         return None, rejected_if_4xx(
@@ -390,12 +411,14 @@ def detect(ctx, filename, data, mime):
     return ctx.client.call("POST", "/detect", files={"file": (filename, data, mime)})
 
 
-def judge_detection(ctx, resp, fmt, expected):
-    """Shared checks for T-07..T-16. Also records a sample for AC-04 accuracy."""
+def judge_detection(ctx, resp, fmt, expected, samples=None):
+    """Shared checks for detection tests. Also records a sample for AC-04 accuracy
+    (in ctx.samples, or in `samples` when given)."""
     spec = FORMATS[fmt]
+    samples = ctx.samples if samples is None else samples
     if resp.status_code != 200:
         verdict = "unevaluable" if resp.status_code >= 500 else "wrong"
-        ctx.samples.append((expected, verdict))
+        samples.append((expected, verdict))
         return rejected_if_4xx(resp, wrong_status(resp, 200, f"POST /detect ({fmt.upper()})"))
     body = json_object(resp)
     problems = []
@@ -414,15 +437,15 @@ def judge_detection(ctx, resp, fmt, expected):
                                         and PAYLOAD_PATTERN.match(payload)):
             problems.append(f"'payload' {short(payload, 60)!r} is not 28 lowercase hex digits")
     if problems:
-        ctx.samples.append((expected, "wrong"))
+        samples.append((expected, "wrong"))
         return bad(f"POST /detect ({fmt.upper()}) returned 200 but the DetectionResult is "
                    f"invalid: {'; '.join(problems)}.")
     if body["detected"] is not expected:
-        ctx.samples.append((expected, "wrong"))
+        samples.append((expected, "wrong"))
         return bad(f"Expected detected={str(expected).lower()} for the "
                    f"{'watermarked' if expected else 'never-watermarked'} {fmt.upper()} file; "
                    f"received detected={str(body['detected']).lower()}.")
-    ctx.samples.append((expected, "correct"))
+    samples.append((expected, "correct"))
     return ok(f"Expected detected={str(expected).lower()}; received "
               f"detected={str(expected).lower()} (confidence {body['confidence']}).")
 
@@ -461,21 +484,26 @@ def t_payload_roundtrip(ctx):
     return ok(f"Expected payload '{TEST_PAYLOAD}'; received '{TEST_PAYLOAD}'.")
 
 
-def t_accuracy(ctx):
-    judged = [v for _, v in ctx.samples if v != "unevaluable"]
-    unevaluable = len(ctx.samples) - len(judged)
-    if not ctx.samples:
+def accuracy_result(samples, what):
+    """AC-04: at least 90% of the labeled detections that could be judged are right."""
+    judged = [v for _, v in samples if v != "unevaluable"]
+    unevaluable = len(samples) - len(judged)
+    if not samples:
         return skipped("Not executed: no labeled detection samples were produced.")
     if not judged:
         return err("system", f"None of the {unevaluable} detection requests produced a "
                              "result that could be evaluated (system errors).")
     correct = judged.count("correct")
     rate = correct / len(judged)
-    text = (f"Detection was correct for {correct} of {len(judged)} labeled files "
+    text = (f"Detection was correct for {correct} of {len(judged)} labeled {what} "
             f"({rate:.0%}); AC-04 requires at least 90%.")
     if unevaluable:
         text += f" {unevaluable} more could not be evaluated."
     return ok(text) if rate >= 0.9 else bad(text)
+
+
+def t_accuracy(ctx):
+    return accuracy_result(ctx.samples, "files")
 
 
 def t_unsupported_embed(ctx):
@@ -638,6 +666,199 @@ INVALID_SURVEYS = [
 
 
 # ---------------------------------------------------------------------------
+# Video playability, boundary cases and invalid video (Phase 5, AC-03)
+# ---------------------------------------------------------------------------
+
+class ProbeError(Exception):
+    """ffprobe could not read or fully decode a file (the file is damaged)."""
+
+
+class NoProbeTool(Exception):
+    """ffprobe is not installed on the tester's machine."""
+
+
+def probe_video(data):
+    """
+    Decode every frame of an MP4 with ffprobe and describe it. Raises ProbeError
+    when ffprobe reports any problem (a damaged or unplayable file) and
+    NoProbeTool when ffprobe is missing.
+    """
+    tool = shutil.which("ffprobe")
+    if tool is None:
+        raise NoProbeTool()
+    fd, path = tempfile.mkstemp(suffix=".mp4")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        out = subprocess.run(
+            [tool, "-v", "error", "-count_frames", "-show_entries",
+             "stream=codec_type,width,height,avg_frame_rate,nb_read_frames:format=duration",
+             "-of", "json", path],
+            capture_output=True, text=True, timeout=config.PROBE_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        raise ProbeError(f"ffprobe did not finish decoding within {config.PROBE_TIMEOUT:.0f} s")
+    finally:
+        os.unlink(path)
+    if out.returncode != 0 or out.stderr.strip():
+        raise ProbeError("ffprobe reported decoding problems: "
+                         + short(out.stderr or f"exit code {out.returncode}", 150))
+    info = json.loads(out.stdout or "{}")
+    streams = info.get("streams") or []
+    video = next((x for x in streams if x.get("codec_type") == "video"), None)
+    if video is None:
+        raise ProbeError("the file has no video stream")
+    try:
+        num, den = (int(x) for x in str(video.get("avg_frame_rate", "0/0")).split("/"))
+        return {
+            "width": int(video["width"]), "height": int(video["height"]),
+            "fps": num / den if den else 0.0,
+            "frames": int(video.get("nb_read_frames") or 0),
+            "duration": float((info.get("format") or {}).get("duration") or 0),
+            "audio": any(x.get("codec_type") == "audio" for x in streams),
+        }
+    except (KeyError, TypeError, ValueError) as e:
+        raise ProbeError(f"ffprobe output could not be read ({type(e).__name__})")
+
+
+def playability_problems(before, after):
+    """
+    DECISION (the contract does not define "playable"): the download must decode
+    without errors and keep the upload's width, height, frame rate (within 1%),
+    duration (within 0.1 s or two frames, whichever is larger), frame count
+    (within 2) and audio track.
+    """
+    problems = []
+    if (after["width"], after["height"]) != (before["width"], before["height"]):
+        problems.append(f"size changed from {before['width']}x{before['height']} to "
+                        f"{after['width']}x{after['height']}")
+    if before["fps"] and abs(after["fps"] - before["fps"]) > 0.01 * before["fps"]:
+        problems.append(f"frame rate changed from {before['fps']:g} to {after['fps']:g} fps")
+    slack = max(0.1, 2 / before["fps"]) if before["fps"] else 0.1
+    if abs(after["duration"] - before["duration"]) > slack:
+        problems.append(f"duration changed from {before['duration']:.3f} s to "
+                        f"{after['duration']:.3f} s")
+    if after["frames"] < 1 or abs(after["frames"] - before["frames"]) > 2:
+        problems.append(f"{after['frames']} frames decoded, the upload has {before['frames']}")
+    if before["audio"] and not after["audio"]:
+        problems.append("the audio track was lost")
+    return problems
+
+
+def check_playable(original, marked):
+    """None if the download is playable like the original, else a result dict."""
+    try:
+        before = probe_video(original)
+    except NoProbeTool:
+        return err("tester", "Could not evaluate playability: ffprobe is not installed on "
+                             "the tester's machine.")
+    except ProbeError as e:
+        return err("tester", f"Could not evaluate playability: the tester's own input "
+                             f"file could not be decoded ({e}).")
+    try:
+        after = probe_video(marked)
+    except ProbeError as e:
+        return bad(f"The watermarked MP4 is damaged: {e}.")
+    problems = playability_problems(before, after)
+    if problems:
+        return bad(f"The watermarked MP4 does not match the upload: {'; '.join(problems)}.")
+    return None
+
+
+def describe_video(info):
+    audio = "with audio" if info["audio"] else "no audio"
+    return (f"{info['width']}x{info['height']}, {info['fps']:g} fps, "
+            f"{info['duration']:.2f} s, {info['frames']} frames, {audio}")
+
+
+def t_video_playable(ctx):
+    if "mp4" not in ctx.marked:
+        return skipped("Not executed: T-06 did not produce a watermarked MP4 to check.")
+    problem = check_playable(load_fixture("sample.mp4"), ctx.marked["mp4"])
+    if problem:
+        return problem
+    info = probe_video(ctx.marked["mp4"])
+    return ok(f"Expected the T-06 MP4 to decode fully and match the upload; it does "
+              f"({describe_video(info)}).")
+
+
+# AC-03 boundary cases (graded Phase 2 document); made by make_fixtures.py edges.
+EDGE_VIDEOS = [
+    ("T-34", "edge_30s.mp4", "exactly 30 s, with audio"),
+    ("T-35", "edge_short.mp4", "0.4 s (under 0.5 s)"),
+    ("T-36", "edge_144p.mp4", "144p (256x144)"),
+    ("T-37", "edge_4k.mp4", "4K (3840x2160)"),
+    ("T-38", "edge_60fps.mp4", "60 fps"),
+]
+
+
+def make_edge_video_test(fixture, label):
+    def test(ctx):
+        original = load_fixture(fixture)
+        what = f"the boundary MP4 ({label})"
+        resp = detect(ctx, fixture, original, "video/mp4")
+        control = judge_detection(ctx, resp, "mp4", False, samples=ctx.edge_samples)
+        data, problem = embed_and_download(ctx, "mp4", fixture)
+        if problem:
+            ctx.edge_samples.append((True, "unevaluable"))
+            return {**problem, "message": f"Watermarking {what}: {problem['message']}"}
+        problem = check_playable(original, data)
+        resp = detect(ctx, "marked_" + fixture, data, "video/mp4")
+        marked = judge_detection(ctx, resp, "mp4", True, samples=ctx.edge_samples)
+        for step, result in (("playability", problem), ("detecting the original", control),
+                             ("detecting the watermarked file", marked)):
+            if result and result["outcome"] != "pass":
+                return {**result, "message": f"{what}, {step}: {result['message']}"}
+        return ok(f"Expected {what} to be watermarked, stay playable and be detected; "
+                  f"it was ({describe_video(probe_video(data))}; original detected=false, "
+                  "watermarked detected=true).")
+    return test
+
+
+def t_edge_accuracy(ctx):
+    if not any(label is True and v != "unevaluable" for label, v in ctx.edge_samples):
+        return skipped("Not executed: no boundary video was watermarked and checked, so "
+                       "there is nothing to measure.")
+    return accuracy_result(ctx.edge_samples, "boundary videos (marked and original)")
+
+
+def t_corrupt_video(ctx):
+    """
+    T-40. DECISION: the contract does not say which 4xx a damaged file gets, so
+    any 4xx with a contract Error body passes, and so does accepting the upload
+    and then ending the job as 'failed' with an error message. Producing a
+    result from an undecodable file fails.
+    """
+    what = "POST /watermark-jobs with a corrupt MP4"
+    resp = ctx.client.call("POST", "/watermark-jobs",
+                           files={"file": ("corrupt.mp4", load_fixture("corrupt.mp4"),
+                                           "video/mp4")},
+                           data=dict(TEST_SURVEY))
+    if 400 <= resp.status_code < 500:
+        return {**check_error_body(resp, resp.status_code, what), REACHED: ["C-07"]}
+    if resp.status_code != 202:
+        return wrong_status(resp, "4xx", what)
+    job = json_object(resp) or {}
+    give_up = time.monotonic() + config.JOB_TIMEOUT
+    while True:
+        status = ctx.client.call("GET", f"/watermark-jobs/{job.get('id')}")
+        body = json_object(status) or {}
+        if status.status_code != 200:
+            return wrong_status(status, 200, "GET /watermark-jobs/{id} (corrupt MP4)")
+        if body.get("status") == "failed":
+            if isinstance(body.get("error"), str) and body["error"].strip():
+                return ok(f"{what}: the job ended 'failed' with the message "
+                          f"\"{short(body['error'], 100)}\".")
+            return bad(f"{what}: the job failed without an 'error' message.")
+        if body.get("status") == "completed":
+            return bad(f"{what}: the job completed, producing a result from a file that "
+                       "cannot be decoded; expected a clear error.")
+        if time.monotonic() > give_up:
+            return err("system", f"{what}: the job was still '{body.get('status')}' after "
+                                 f"{config.JOB_TIMEOUT:.0f} s.")
+        time.sleep(config.POLL_INTERVAL)
+
+
+# ---------------------------------------------------------------------------
 # The ordered plan: (test_id, function, components, criteria)
 # ---------------------------------------------------------------------------
 
@@ -671,6 +892,13 @@ def build_plan():
     ]
     plan += [(tid, make_invalid_survey_test(fields, what), ["C-07"], [])
              for tid, fields, what in INVALID_SURVEYS]
+    plan.append(("T-33", t_video_playable, ["C-04"], ["AC-03"]))
+    plan += [(tid, make_edge_video_test(fixture, label), ["C-04", "C-05", "C-06"],
+              ["AC-03", "AC-04"]) for tid, fixture, label in EDGE_VIDEOS]
+    plan += [
+        ("T-39", t_edge_accuracy, ["C-06"], ["AC-04"]),
+        ("T-40", t_corrupt_video, ["C-04", "C-07"], []),
+    ]
     return plan
 
 
