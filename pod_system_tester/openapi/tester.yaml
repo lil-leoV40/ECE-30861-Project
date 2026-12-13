@@ -5,7 +5,7 @@ info:
   description: |
     Our team's tester, following the course "Cross-team Testing Interface"
     starter (v0.4.2). It tests any pod system that implements
-    project_mockup.yaml v0.1.0 plus the system /test/setup and /test/report.
+    project.yaml v0.2.0 plus the system /test/setup and /test/report.
 
     Limits to register: tester setup <= 30 s, tester run <= 300 s
     (includes target preparation, all project calls and coverage retrieval).
@@ -107,7 +107,7 @@ components:
       type: object
       required: [test_id, outcome, message]
       properties:
-        test_id: {type: string, minLength: 1, description: "T-01 .. T-25"}
+        test_id: {type: string, minLength: 1, description: "T-01 .. T-32"}
         outcome: {type: string, enum: [pass, fail, error, skip]}
         source: {type: string, enum: [tester, system, communication, unknown], description: Present only when outcome is error}
         message: {type: string, minLength: 1}

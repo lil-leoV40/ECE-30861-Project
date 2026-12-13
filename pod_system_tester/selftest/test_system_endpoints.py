@@ -97,6 +97,9 @@ def test_our_tester_against_our_system(system_app, serve, tester):
     for tid in ("T-07", "T-08", "T-12", "T-13", "T-17", "T-22"):
         assert out[tid] == "pass", report["results"]
     assert out["T-25"] == "pass"                                 # 413 for > 100 MB
+    assert out["T-26"] in ("pass", "skip")                       # 409, unless the job was too fast
+    for tid in ("T-27", "T-28", "T-29", "T-30", "T-31", "T-32"):  # 400 for invalid input
+        assert out[tid] == "pass", report["results"]
     code = report["coverage"]["code"]                            # copied from our /test/report
     assert type(code["covered"]) is int and type(code["total"]) is int
     assert 0 < code["covered"] <= code["total"]

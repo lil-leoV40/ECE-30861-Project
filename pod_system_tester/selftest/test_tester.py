@@ -119,6 +119,81 @@ def test_broken_target_gets_fail_and_system_errors(tester, serve):
     assert (r["T-23"]["outcome"], r["T-23"]["source"]) == ("error", "system")  # 500
 
 
+
+# --- Contract conformance (project.yaml v0.2.0) ---------------------------------------------
+
+SURVEY_TESTS = ["T-28", "T-29", "T-30", "T-31", "T-32"]
+
+
+def test_old_contract_team_fails_only_the_survey_tests(tester, serve, monkeypatch):
+    """A team still on v0.1.0 (free-text payload, no survey) fails exactly the
+    tests for what v0.2.0 changed: payload format, tool limit, survey validation."""
+    monkeypatch.setattr(config, "RUN_OVERSIZE_TEST", False)
+    _, run = setup_and_run(tester, serve(create_mock_app("old_contract")))
+    report = run.get_json()
+    assert problems_in(report, suite.PLANNED_IDS) == []
+    failed = {r["test_id"] for r in report["results"] if r["outcome"] == "fail"}
+    assert failed == {"T-17", "T-22", *SURVEY_TESTS}
+    for tid in SURVEY_TESTS:
+        assert "expected HTTP 400; received 202" in by_id(report)[tid]["message"]
+
+
+def test_new_contract_tests_pass_on_a_conforming_system(tester, serve, monkeypatch):
+    monkeypatch.setattr(config, "RUN_OVERSIZE_TEST", False)
+    _, run = setup_and_run(tester, serve(create_mock_app("good")))
+    r = by_id(run.get_json())
+    assert suite.PLANNED_IDS[-7:] == ["T-26", "T-27", *SURVEY_TESTS]
+    for tid in ["T-26", "T-27", *SURVEY_TESTS]:
+        assert r[tid]["outcome"] == "pass", r[tid]
+    assert "409" in r["T-26"]["message"]
+
+
+class FakeResponse:
+    def __init__(self, status, body, headers=None):
+        self.status_code, self._body, self.headers = status, body, headers or {}
+        self.text = str(body)
+
+    def json(self):
+        return self._body
+
+
+class FakeClient:
+    def __init__(self, *responses):
+        self.responses = list(responses)
+
+    def call(self, *_args, **_kwargs):
+        return self.responses.pop(0)
+
+
+def job(status="queued", **extra):
+    return {"id": "3f2a9c1e-7b4d-4e8a-9f10-2c5d6e7f8a9b", "status": status,
+            "mediaKind": "image", "createdAt": "2026-12-12T20:11:00+00:00", **extra}
+
+
+def test_result_before_completion_rules():
+    ctx = suite.RunContext(FakeClient(FakeResponse(202, job()),
+                                      FakeResponse(200, None),
+                                      FakeResponse(200, job("completed"))))
+    assert suite.t_result_not_ready(ctx)["outcome"] == "skip"     # too fast to observe
+    ctx = suite.RunContext(FakeClient(FakeResponse(202, job()),
+                                      FakeResponse(200, None),
+                                      FakeResponse(200, job("processing"))))
+    assert suite.t_result_not_ready(ctx)["outcome"] == "fail"     # served an unfinished job
+    ctx = suite.RunContext(FakeClient(FakeResponse(202, job()),
+                                      FakeResponse(409, {"message": "not yet"})))
+    assert suite.t_result_not_ready(ctx)["outcome"] == "fail"     # Error body lacks 'code'
+
+
+def test_job_and_detection_bodies_follow_the_contract_schema():
+    assert suite.check_job_body(job(), "image") == []
+    assert any("UUID" in p for p in suite.check_job_body(job(id="job-1"), "image"))
+    assert any("date-time" in p for p in
+               suite.check_job_body(job(createdAt="2026-12-12T20:11:00"), "image"))   # no zone
+    ctx = suite.RunContext(None)
+    body = {"detected": True, "confidence": 0.9, "mediaKind": "image", "payload": "hello"}
+    result = suite.judge_detection(ctx, FakeResponse(200, body), "png", True)
+    assert result["outcome"] == "fail" and "28 lowercase hex" in result["message"]
+
 # --- Coverage accounting (spec "Coverage fields") ------------------------------------
 # component: components the target actually ran for a test.
 # system:    criteria the suite EVALUATED, i.e. a test reached pass or fail.

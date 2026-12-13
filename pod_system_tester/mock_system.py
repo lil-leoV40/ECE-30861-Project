@@ -1,6 +1,6 @@
 """
 mock_system.py - A PRETEND watermarking system that follows the whole pod
-contract (project_mockup.yaml) plus the two system test endpoints.
+contract (../project.yaml v0.2.0) plus the two system test endpoints.
 
 Why it exists: our real system cannot detect watermarks or handle audio/video
 yet, so it can't show that the tester correctly reports PASSES. This mock can.
@@ -10,10 +10,12 @@ reports fail / error / communication problems correctly.
 It does NOT really watermark: it appends a marker (and the payload) to the end
 of the uploaded bytes. Most PNG/JPEG/WAV/MP3/MP4 readers ignore trailing data.
 
-Run it:   python -m tester.mock_system            -> http://127.0.0.1:8002
-          python -m tester.mock_system broken     -> a misbehaving version
-Modes:    good | broken | setup_fail | slow | no_video
-          (no_video answers 415 to every MP4, like a system without video support)
+Run it:   python -m pod_system_tester.mock_system           -> http://127.0.0.1:8002
+          python -m pod_system_tester.mock_system broken    -> a misbehaving version
+Modes:    good | broken | setup_fail | slow | no_video | old_contract
+          no_video answers 415 to every MP4, like a system without video support.
+          old_contract follows the v0.1.0 contract: no survey; an optional
+          free-text 'payload' (at most 64 characters) is embedded instead.
 """
 
 import sys
@@ -94,10 +96,10 @@ def create_mock_app(mode="good"):
         if f is None or not f.filename:
             return project_error(400, "bad_request", "A 'file' field is required.")
         payload = request.form.get("payload")
-        if payload is not None and len(payload) > 64:
-            return project_error(400, "bad_request", "Payload must be 64 characters or fewer.")
-        # This section was modified for this branch's custom payload format.
-        if "ai_status" in request.form or "ai_tools" in request.form:
+        if mode == "old_contract":   # v0.1.0: free text, survey fields ignored
+            if payload is not None and len(payload) > 64:
+                return project_error(400, "bad_request", "Payload must be 64 characters or fewer.")
+        else:                        # v0.2.0: ai_status and ai_tools are required
             names = request.form.getlist("ai_tools")
             codes = {"unknown": 0, "openai": 1, "midjourney": 2,
                      "stable_diffusion": 3, "flux": 4, "firefly": 5,

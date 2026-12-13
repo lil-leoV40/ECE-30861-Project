@@ -226,3 +226,74 @@ running container (`TESTER_OWN_SYSTEM_URLS=http://127.0.0.1:8000/system`,
 audiowmark 0.6.5, ffprobe 5.1.9 inside). The Docker self-test run confirms the
 single Windows failure (T-04) was only the missing audio tools. Change-history
 rows were checked against the commits they cite.
+
+---
+
+## December 12, 2026, 9:02 PM EST: Change 3, tester conforms to project.yaml v0.2.0 (T-26 to T-32)
+
+**What:**
+
+- Added `project.yaml` (v0.2.0, the November 1, 2026 pod contract, identical
+  to commit `300224c` apart from line endings), which the user placed at the
+  top level and chose as the contract.
+- `pod_system_tester/suite.py`:
+  - T-19, T-21 and the T-25 upload body send a valid survey instead of the
+    v0.1.0 `generator` field.
+  - New tests:
+    - T-26: 409 for the result of an unfinished job, or `skip` if the job
+      finished before the tester could ask.
+    - T-27: 400 for `/detect` without a file.
+    - T-28 to T-32: 400 for invalid surveys (unknown status, no status,
+      no tools, a repeated tool, an unknown tool).
+  - Schema checks:
+    - Job `id` must be a UUID and `createdAt` an RFC 3339 date-time.
+    - `resultUrl` and `error` must be a string or null.
+    - The DetectionResult `payload` must be null or 28 lowercase hex digits.
+  - M5-4 now also maps to T-27 to T-32. T-26 is not mapped, because it can
+    skip.
+  - The docstring records the contract and the audio/video decision.
+- `mock_system.py`:
+  - Requires a valid survey, as v0.2.0 does.
+  - New `old_contract` mode for a v0.1.0 team.
+  - Run instructions fixed to `pod_system_tester`.
+- Self-tests:
+  - Four new tests: the old-contract team fails exactly T-17, T-22 and
+    T-28 to T-32; the new tests pass on a conforming mock; the T-26
+    pass/skip/fail rules; the schema checks.
+  - The end-to-end test against our system expects T-26 to pass or skip,
+    and T-27 to T-32 to pass.
+- Documentation:
+  - README: contract section rewritten for v0.2.0; option A explained; test
+    table; results; known issues; change history.
+  - `MODEL_COVERAGE.md`, `openapi/tester.yaml` and the `config.py` comment
+    updated to name v0.2.0 and T-01 to T-32.
+
+**Why:** The user chose `project.yaml` v0.2.0 as the contract, because the
+other teams have had that version and changing it close to the deadline would
+be unfair. They also chose option A: keep the audio and video tests as
+Phase 2 / Phase 5 requirement checks, even though v0.2.0 calls audio and video
+"planned". New tests are numbered from T-26 and existing IDs are unchanged, as
+the user asked. The 413 test for `/detect` was left out, as the user decided.
+
+**Verified:**
+
+- The four new self-tests failed on the old `suite.py` and mock, and pass
+  now.
+- Windows self-tests: 54 passed, 1 failed (the known T-04 failure without
+  audiowmark).
+- Inside the Docker image: 55 of 55 self-tests passed.
+- `scripts/tests`: 13 passed.
+- Against our system in Docker, with the suite running inside the container:
+  32 of 32 passed. Coverage: code 805/1090, component 7/7, system 4/4,
+  model 3/6.
+- Running the tester on Windows against the container gives T-25 a
+  communication error. The old upload body behaves the same, so the cause is
+  Docker Desktop port forwarding, not this change.
+
+**Known limits:**
+
+- Our system does not check the survey for WAV/MP3 (`main.py`). The survey
+  tests use PNG, so the suite does not catch this.
+- v0.2.0 calls itself "branch-local" and calls audio and video "planned".
+- Group 4 was not tested; their system is likely to fail T-17, T-22 and
+  T-28 to T-32 if it still follows v0.1.0.

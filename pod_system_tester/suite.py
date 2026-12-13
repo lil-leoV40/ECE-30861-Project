@@ -2,9 +2,15 @@
 suite.py - WHAT the tester checks, and how one run is executed.
 
 Every test checks behavior promised by our pod's shared contract
-(project_mockup.yaml v0.1.0) and the acceptance criteria in our graded
-Phase 2 document (AC-01 .. AC-04). Tests only use the public project API, so
-they work against ANY team's system in the pod.
+(../project.yaml, v0.2.0 of November 1, 2026, the version the other teams in
+the pod have had) or by the acceptance criteria and Phase 5 design
+requirements in our graded Phase 2 document (AC-01 .. AC-04, M5-1 .. M5-6).
+Tests only use the public project API, so they work against ANY team's system.
+
+DECISION (December 12, 2026): v0.2.0 lists audio and video as "planned", but
+our Phase 2 requirements (REQ-01, REQ-03, AC-01, AC-03) and the Phase 5
+milestone require them. The audio and video tests therefore stay: a 415 for
+WAV, MP3 or MP4 is reported as a fail against those requirements.
 
 Test plan (always run in this order, each reported exactly once):
 
@@ -19,6 +25,14 @@ Test plan (always run in this order, each reported exactly once):
   T-19..T-25  Expected project errors: 415 unsupported type (embed and
               detect), 400 missing file, 400 more than four AI tools,
               404 unknown job (status and result), 413 file > 100 MB
+  T-26        GET /result of an unfinished job answers 409 (skip if the job
+              finished before the tester could ask)
+  T-27        POST /detect without a 'file' field answers 400
+  T-28..T-32  POST /watermark-jobs with an invalid survey answers 400:
+              unknown ai_status, no ai_status, no ai_tools, a repeated tool,
+              a tool outside the contract's list
+  Every Job, DetectionResult and Error body is also checked against the
+  contract schema (uuid id, date-time createdAt, 28-hex-digit payload, ...).
 
 Coverage rules (spec "Coverage fields"; see exercised() and evaluated()):
   component - components the target ran for at least one test. A 4xx
@@ -36,6 +50,7 @@ Outcome rules (from the testing spec):
   skip  - test not executed (e.g. it needed a file an earlier test could not make)
 """
 
+import re
 import time
 import traceback
 import uuid
@@ -84,7 +99,8 @@ DESIGN_REQUIREMENTS = {
              "unmarked (REQ-03, REQ-04)", ["T-11", "T-16"]),
     "M5-3": ("Output videos remain undamaged and playable (REQ-03, AC-03)", []),
     "M5-4": ("Clear error messages for unsupported or invalid input (Phase 5 objective)",
-             ["T-19", "T-20", "T-21", "T-22", "T-25"]),
+             ["T-19", "T-20", "T-21", "T-22", "T-25", "T-27", "T-28", "T-29",
+              "T-30", "T-31", "T-32"]),
     "M5-5": ("Detection on standard and boundary-case files meets the 90% target "
              "(REQ-04, AC-04)", []),
     "M5-6": ("Generation and detection accuracy and playability are measured "
@@ -116,10 +132,22 @@ FORMATS = {
 }
 
 MAX_UPLOAD_BYTES = 100_000_000   # contract: "Max 100 MB"; README: 100,000,000 bytes
-GENERATOR_NAME = "ece30861-pod-tester"
 # This section was modified for this branch's custom payload format.
 TEST_SURVEY = {"ai_status": "both", "ai_tools": ["stable_diffusion", "firefly"]}
 TEST_PAYLOAD = "03020305000059e8ed687f6d5776"  # 14 bytes, including CRC32 and ECC
+PAYLOAD_PATTERN = re.compile(r"^[0-9a-f]{28}$")         # contract DetectionResult.payload
+# RFC 3339 date-time, which OpenAPI "format: date-time" means (offset required).
+DATE_TIME_PATTERN = re.compile(
+    r"^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$")
+
+
+def is_uuid(value):
+    """True for a UUID string (contract: Job.id and jobId use format: uuid)."""
+    try:
+        uuid.UUID(value)
+    except (TypeError, ValueError, AttributeError):
+        return False
+    return True
 
 
 def looks_like(fmt, data):
@@ -243,12 +271,20 @@ def check_job_body(body, kind):
     problems = []
     if not isinstance(body.get("id"), str) or not body.get("id"):
         problems.append("missing string 'id'")
+    elif not is_uuid(body["id"]):
+        problems.append(f"'id' {short(body['id'], 60)!r} is not a UUID")
     if body.get("status") not in ("queued", "processing", "completed", "failed"):
         problems.append(f"invalid 'status' {body.get('status')!r}")
     if body.get("mediaKind") != kind:
         problems.append(f"expected mediaKind '{kind}', got {body.get('mediaKind')!r}")
     if not isinstance(body.get("createdAt"), str):
         problems.append("missing string 'createdAt'")
+    elif not DATE_TIME_PATTERN.match(body["createdAt"]):
+        problems.append(f"'createdAt' {short(body['createdAt'], 60)!r} is not an RFC 3339 "
+                        "date-time with a time zone")
+    for field in ("resultUrl", "error"):
+        if body.get(field) is not None and not isinstance(body[field], str):
+            problems.append(f"'{field}' is neither a string nor null")
     return problems
 
 
@@ -373,6 +409,10 @@ def judge_detection(ctx, resp, fmt, expected):
             problems.append("'confidence' is not a number from 0 to 1")
         if body.get("mediaKind") != spec["kind"]:
             problems.append(f"expected mediaKind '{spec['kind']}', got {body.get('mediaKind')!r}")
+        payload = body.get("payload")
+        if payload is not None and not (isinstance(payload, str)
+                                        and PAYLOAD_PATTERN.match(payload)):
+            problems.append(f"'payload' {short(payload, 60)!r} is not 28 lowercase hex digits")
     if problems:
         ctx.samples.append((expected, "wrong"))
         return bad(f"POST /detect ({fmt.upper()}) returned 200 but the DetectionResult is "
@@ -442,7 +482,7 @@ def t_unsupported_embed(ctx):
     resp = ctx.client.call("POST", "/watermark-jobs",
                            files={"file": ("unsupported.gif", load_fixture("unsupported.gif"),
                                            "image/gif")},
-                           data={"generator": GENERATOR_NAME})
+                           data=dict(TEST_SURVEY))
     return check_error_body(resp, 415, "POST /watermark-jobs with a GIF")
 
 
@@ -452,7 +492,7 @@ def t_unsupported_detect(ctx):
 
 
 def t_missing_file(ctx):
-    resp = ctx.client.call("POST", "/watermark-jobs", data={"generator": GENERATOR_NAME},
+    resp = ctx.client.call("POST", "/watermark-jobs", data=dict(TEST_SURVEY),
                            files={"not_file": ("note.txt", b"no file field", "text/plain")})
     return check_error_body(resp, 400, "POST /watermark-jobs without a 'file' field")
 
@@ -490,10 +530,13 @@ class OversizeUpload:
 
     def __init__(self):
         b = self.BOUNDARY
-        self.head = (f"--{b}\r\nContent-Disposition: form-data; name=\"generator\"\r\n\r\n"
-                     f"{GENERATOR_NAME}\r\n--{b}\r\nContent-Disposition: form-data; "
-                     f"name=\"file\"; filename=\"oversize.png\"\r\n"
-                     f"Content-Type: image/png\r\n\r\n").encode()
+        fields = [("ai_status", TEST_SURVEY["ai_status"])] + \
+            [("ai_tools", tool) for tool in TEST_SURVEY["ai_tools"]]
+        head = "".join(f"--{b}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n"
+                       f"{value}\r\n" for name, value in fields)
+        head += (f"--{b}\r\nContent-Disposition: form-data; name=\"file\"; "
+                 f"filename=\"oversize.png\"\r\nContent-Type: image/png\r\n\r\n")
+        self.head = head.encode()
         self.tail = f"\r\n--{b}--\r\n".encode()
         self.total = len(self.head) + self.FILE_SIZE + len(self.tail)
         self.sent = 0
@@ -533,6 +576,67 @@ def t_oversize(ctx):
     return check_error_body(resp, 413, f"POST /watermark-jobs with a {body.FILE_SIZE:,}-byte file")
 
 
+def t_result_not_ready(ctx):
+    """
+    T-26: the contract answers 409 when /result is requested while the job is
+    queued or processing. DECISION: a job may legitimately finish before the
+    tester can ask; then 409 cannot be observed and the test is skipped rather
+    than failed.
+    """
+    resp = ctx.client.call("POST", "/watermark-jobs",
+                           files={"file": ("sample.png", load_fixture("sample.png"), "image/png")},
+                           data=dict(TEST_SURVEY))
+    if resp.status_code != 202:
+        return rejected_if_4xx(resp, wrong_status(resp, 202, "POST /watermark-jobs (PNG)"))
+    job = json_object(resp)
+    problems = check_job_body(job, "image")
+    if problems:
+        return bad(f"POST /watermark-jobs returned 202 but the Job body is invalid: "
+                   f"{'; '.join(problems)}.")
+    result = ctx.client.call("GET", f"/watermark-jobs/{job['id']}/result")
+    if result.status_code == 409:
+        return check_error_body(result, 409, "GET /watermark-jobs/{id}/result before the "
+                                             "job finished")
+    if result.status_code == 200:
+        status = ctx.client.call("GET", f"/watermark-jobs/{job['id']}")
+        state = (json_object(status) or {}).get("status")
+        if status.status_code == 200 and state == "completed":
+            return skipped("Not evaluated: the job finished before the tester could request "
+                           "its result, so the 409 for an unfinished job could not be observed.")
+        return bad(f"GET /watermark-jobs/{{id}}/result returned 200 for a job whose status "
+                   f"is {state!r}; the contract requires 409 until the job is completed.")
+    return wrong_status(result, 409, "GET /watermark-jobs/{id}/result before the job finished")
+
+
+def t_detect_missing_file(ctx):
+    resp = ctx.client.call("POST", "/detect",
+                           files={"not_file": ("note.txt", b"no file field", "text/plain")})
+    return check_error_body(resp, 400, "POST /detect without a 'file' field")
+
+
+def make_invalid_survey_test(fields, what):
+    """T-28..T-32: a valid PNG with an invalid survey must be rejected with 400."""
+    def test(ctx):
+        resp = ctx.client.call("POST", "/watermark-jobs",
+                               files={"file": ("sample.png", load_fixture("sample.png"),
+                                               "image/png")},
+                               data=fields)
+        return check_error_body(resp, 400, f"POST /watermark-jobs with {what}")
+    return test
+
+
+INVALID_SURVEYS = [
+    ("T-28", {"ai_status": "invented", "ai_tools": ["openai"]},
+     "ai_status 'invented' (not generated, edited or both)"),
+    ("T-29", {"ai_tools": ["openai"]}, "no ai_status field"),
+    ("T-30", {"ai_status": "both"}, "no ai_tools field"),
+    ("T-31", {"ai_status": "both", "ai_tools": ["openai", "openai"]},
+     "the same AI tool twice"),
+    ("T-32", {"ai_status": "both", "ai_tools": ["chatgpt"]},
+     "AI tool 'chatgpt' (not in the contract's list)"),
+]
+
+
 # ---------------------------------------------------------------------------
 # The ordered plan: (test_id, function, components, criteria)
 # ---------------------------------------------------------------------------
@@ -562,7 +666,11 @@ def build_plan():
         ("T-23", t_unknown_job, ["C-05"], []),
         ("T-24", t_unknown_result, ["C-05"], []),
         ("T-25", t_oversize, ["C-07"], []),
+        ("T-26", t_result_not_ready, ["C-05"], []),
+        ("T-27", t_detect_missing_file, ["C-06", "C-07"], []),
     ]
+    plan += [(tid, make_invalid_survey_test(fields, what), ["C-07"], [])
+             for tid, fields, what in INVALID_SURVEYS]
     return plan
 
 

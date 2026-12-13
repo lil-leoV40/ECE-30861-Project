@@ -3,24 +3,44 @@
 This folder is our team's **tester**: a small web service that tests any
 watermarking system in our pod and returns one report per session. It follows
 the course document *"Cross-team Testing Interface"* (student-facing spec v2),
-the pod API description in [`../updated_project.yaml`](../updated_project.yaml)
-(v0.2.1), and the requirements and acceptance criteria (REQ-01 to REQ-04,
-AC-01 to AC-04) in our graded Phase 2 document.
+the pod API description in [`../project.yaml`](../project.yaml) (v0.2.0), and
+the requirements, acceptance criteria (REQ-01 to REQ-04, AC-01 to AC-04) and
+Phase 5 milestone in our graded Phase 2 document.
 
-*Last updated: December 12, 2026, 8:18 PM EST. Every result below states when
+*Last updated: December 12, 2026, 9:02 PM EST. Every result below states when
 it was produced and on which code; see "Change history" at the end for when
 each part of the tester changed. Times are US Eastern.*
 
 ## Which contract this tester checks
 
-The tester follows `updated_project.yaml`: creation requests send `ai_status`
-and repeated `ai_tools` values (at most four), and T-17 expects the 14-byte
-survey-derived payload as lowercase hex. The original Phase 2 pod contract
-(v0.0.1) used a `generator` field and a free-text `payload` instead, so this
-tester is **not a drop-in tester for that original contract**. A podmate system
-built to v0.0.1 will fail T-17 and T-22 for that reason alone; confirm with the
-pod which contract is current before treating those as defects. Test survey
-values are synthetic, not claims about where media came from.
+**Decided December 12, 2026:** the tester checks
+[`../project.yaml`](../project.yaml) **v0.2.0** (the November 1, 2026 version),
+because that is the version the other teams in our pod have had. It is not
+updated to `../updated_project.yaml` (v0.2.1, which adds video limits and
+optional video fields to `/detect`) so close to the deadline.
+
+What v0.2.0 requires, and the tester checks:
+
+- Creation requests send `ai_status` (`generated`, `edited` or `both`) and 1
+  to 4 different `ai_tools` from the contract's list, as repeated form fields.
+  Every tester request does, including the expected-error tests, so a system
+  that checks the survey first still returns the expected error.
+- `/detect` returns `payload` as 28 lowercase hex digits (14 bytes built from
+  the survey); T-17 expects `03020305000059e8ed687f6d5776`.
+- 400 for invalid surveys (T-22, T-28 to T-32) and for `/detect` without a
+  file (T-27); 409 for the result of an unfinished job (T-26).
+- Job bodies use a UUID `id` and an RFC 3339 `createdAt`.
+
+A system built to the older v0.1.0 contract (free-text `payload`, no survey)
+fails T-17, T-22 and T-28 to T-32 for that reason alone; the self-test
+`test_old_contract_team_fails_only_the_survey_tests` shows this with the mock.
+Test survey values are synthetic, not claims about where media came from.
+
+**Audio and video (option A, decided December 12, 2026):** v0.2.0 still calls
+audio and video "planned", but our Phase 2 requirements (REQ-01, REQ-03,
+AC-01, AC-03) and the Phase 5 milestone require them. T-04 to T-06, T-09 to
+T-11 and T-14 to T-16 therefore stay, and a 415 for WAV, MP3 or MP4 is a
+`fail` against those requirements, not against the pod contract.
 
 ## The big picture
 
@@ -31,7 +51,7 @@ values are synthetic, not claims about where media came from.
    {"target_url": ".../system"}     waits until ready      <--------- 201 {"session_id":"abc"}
  <---- 201 {"session_id":"abc"}
 
- POST /tester/test/run    --------> runs T-01 .. T-25 in order -----> /health, /watermark-jobs, /detect ...
+ POST /tester/test/run    --------> runs T-01 .. T-32 in order -----> /health, /watermark-jobs, /detect ...
    {"session_id":"abc"}             judges every answer
                                     reads code coverage   ----------> GET /system/test/report?session_id=abc
  <---- 200 full report              saves the report
@@ -47,7 +67,7 @@ Our own system and our tester run in **one** server: the system at `/system`
 | File | What it does |
 | --- | --- |
 | `app.py` | The tester web service: `/test/setup`, `/test/run`, `/test/report` |
-| `suite.py` | The 25 tests, coverage counting, and the run loop |
+| `suite.py` | The 32 tests, coverage counting, and the run loop |
 | `client.py` | Sends every request to the target; checks `target_url` is allowed |
 | `store.py` | Saves sessions and reports in a small SQLite file |
 | `config.py` | All settings (time limits, API key, own-system URLs, ...), changeable with environment variables |
@@ -185,6 +205,15 @@ stop the previous one (Ctrl+C) before starting another mode.
 | T-21, T-22 | Missing file: 400; more than four AI tools: 400 | contract |
 | T-23, T-24 | Unknown job ID: 404 (status and result) | contract |
 | T-25 | File over 100 MB: 413 | contract |
+| T-26 | Result of a job that is not finished: 409 (`skip` if the job finished before the tester could ask) | contract |
+| T-27 | `/detect` without a file: 400 | contract |
+| T-28 to T-32 | Invalid survey: unknown `ai_status`, no `ai_status`, no `ai_tools`, a repeated tool, an unknown tool: 400 | contract |
+
+Every Job, DetectionResult and Error body the tests receive is also checked
+against the v0.2.0 schema (UUID `id`, RFC 3339 `createdAt`, `confidence`
+from 0 to 1, `payload` null or 28 lowercase hex digits, Error with `code` and
+`message`). Tests added on December 12, 2026: T-26 to T-32 and these schema
+checks.
 
 **Outcomes:** `pass` = correct (an *expected* error counts as a pass). `fail` =
 we got an answer and it was wrong. `error` = something stopped us judging it,
@@ -206,7 +235,28 @@ Coverage records what the suite reached, not whether the system was correct;
 
 ## Results
 
-### Docker run of the current code (Option 1), December 12, 2026
+### 32-test suite (project.yaml v0.2.0) against our system in Docker, December 12, 2026, 8:56 PM EST
+
+Tester code: branch `tester`, Change 3 (uncommitted at run time, committed
+right after as the commit that adds T-26 to T-32). System: the
+`watermarking-local` image built at 8:05 PM (our system's code has not changed
+since). The suite ran inside the container, against
+`http://127.0.0.1:8000/system`, with the container's URL set as our own.
+
+- **32 pass, 0 fail, 0 error, 0 skip.** T-26 saw the 409 for an unfinished
+  job; T-27 to T-32 all received 400 with a contract Error body.
+- **Coverage:** code 805/1090 lines; component 7/7; system 4/4; model 3/6.
+- Self-tests inside the image at 8:57 to 8:59 PM: **55 passed**. On Windows
+  without Docker: 54 passed, 1 failed (the known T-04 audiowmark failure).
+
+**Test-environment note:** when the tester runs on Windows and the system runs
+in Docker Desktop (port 8000 forwarded), T-25 reports `error` (communication):
+the system answers 413 before the 100 MB upload finishes and the Windows port
+forwarding drops the connection. This happened with the old upload body too,
+so it is not caused by the system or by Change 3. Run the tester inside the
+container (Option 1 does, via `/tester`) to get the real 413.
+
+### Docker run of the 25-test suite (Option 1), December 12, 2026
 
 Image `watermarking-local` built at 8:05 PM EST from branch `tester`, commit
 `4e96282` (tester code as of `1e9316c`; later commits changed documentation
@@ -284,10 +334,14 @@ Open as of December 12, 2026.
   not be decoded" even for WAV and MP3 uploads
   (`watermark_service/main.py`, upload and detect handlers). Phase 5 asks for
   clear error messages (M5-4).
-- **Audio requests and the survey:** our README says audio requests accept
-  only the file, but `updated_project.yaml` requires `ai_status` and
-  `ai_tools` on every creation request. The tester always sends a valid
-  survey, so this does not cause a failure, but the two documents disagree.
+- **Audio requests and the survey:** our system does not check the survey for
+  WAV and MP3 uploads (`watermark_service/main.py`, `create_watermark_job`),
+  and our README says audio requests accept only the file, but `project.yaml`
+  v0.2.0 requires `ai_status` and `ai_tools` on every creation request. The
+  survey tests (T-28 to T-32) use a PNG, so this is not detected by the suite.
+- **Pod contract wording:** `project.yaml` v0.2.0 calls itself "this branch"
+  and "branch-local", and calls audio and video "planned"; see "Which contract
+  this tester checks".
 - **`coverage.model` link:** `basis` links to `MODEL_COVERAGE.md` on GitHub,
   which is private; graders may not be able to open it.
   Change it with `TESTER_MODEL_MAPPING_URL`.
@@ -373,7 +427,8 @@ When each part of this tester changed, newest first. Commits are on branch
 
 | Date | Commit | Change |
 | --- | --- | --- |
-| December 12, 2026, 8:18 PM | (this update) | Recorded the first Docker results (25/25 suite, 100/100 application tests, 51/51 self-tests), added dates throughout, the Docker self-test command, the pip-timeout tip and this history. |
+| December 12, 2026, 9:02 PM | Change 3 (this update) | Contract is `../project.yaml` v0.2.0; audio and video kept as Phase 2 requirements (option A); T-19, T-21, T-25 send a valid survey; new T-26 to T-32 (409 unfinished result, 400 detect without file, five invalid surveys); schema checks for Job, DetectionResult and payload; mock follows v0.2.0 and has an `old_contract` mode. |
+| December 12, 2026, 8:18 PM | `a96d607` | Recorded the first Docker results (25/25 suite, 100/100 application tests, 51/51 self-tests), added dates throughout, the Docker self-test command, the pip-timeout tip and this history. |
 | December 12, 2026, 7:43 PM | `4e96282` | README rewritten: Docker as the recommended way to test the undeployed system, coverage rules, results, known issues. |
 | December 12, 2026, 3:47 PM | `1e9316c` | `coverage.model` (Phase 5 design requirements M5-1 to M5-6) for reports on our own system; `MODEL_COVERAGE.md`; `report_check` enforces the include/omit rule. |
 | December 12, 2026, 3:19 PM | `385e7ac` | Coverage counts only evaluated criteria (errors no longer count) and only components the target ran (4xx rejections no longer count); `no_video` mock mode. |

@@ -35,7 +35,7 @@ POLL_INTERVAL = _number("TESTER_POLL_INTERVAL", 1)        # between job polls
 RUN_BUDGET = _number("TESTER_RUN_BUDGET", 240)
 
 # --- Target access -------------------------------------------------------------
-# The current pod contract (project_mockup.yaml v0.1.0) has no authentication.
+# The pod contract (project.yaml v0.2.0) has no authentication.
 # Phase 2 (Section 5.3) mentioned an X-API-Key header, so if a podmate's system
 # does require one, set TARGET_API_KEY and the tester will send it. Keys are read
 # from the environment so they never appear in URLs or the shared spreadsheet.
