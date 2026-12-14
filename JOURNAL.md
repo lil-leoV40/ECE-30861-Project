@@ -449,6 +449,93 @@ by them.
 - Lightsail still runs Pillow 12.3.0 until it is redeployed.
 
 ---
+## December 12, 2026 at 11:04:58 PM EST: Update main and preserve pending audio evaluation/model work
+
+**What:** Fast-forwarded local main from `2a4ce09` to `a96d607` after fetching. Restored the approved tracked working changes without conflicts and retained the preservation stash. Untracked audio evaluation files, ignored downloaded corpus/run data, and manual audio samples were left in place.
+
+Upstream files added/changed/removed by the fast-forward (teammate work preserved):
+
+- `.gitignore`
+- `CLAUDE.md`
+- `JOURNAL.md`
+- `Watermarking Project — Test Infrastructure & Phase 5 Readiness Report.pdf`
+- `img_upload_web/outputs/0d13de4d-3b4a-4d28-ab99-c7b5584b1959_watermark.png`
+- `img_upload_web/outputs/153f6ca5-3d99-4644-92b0-d9b5f79d46e1_watermark.jpg`
+- `img_upload_web/outputs/2f509308-7c18-4def-b5bc-4fba2a2c4cb0_watermark.png`
+- `img_upload_web/outputs/34e3c9dc-2208-405a-8e31-1dec4d7c17de_watermark.png`
+- `img_upload_web/outputs/3cde2d8a-7b99-4ed8-bc03-67627e147225_watermark.jpg`
+- `img_upload_web/outputs/4051fef8-f81d-42ca-bbfd-80f9cfa245ad_watermark.png`
+- `img_upload_web/outputs/56231f59-e942-4d76-a2a4-90b7abe22cd4_watermark.png`
+- `img_upload_web/outputs/57a3ace6-21e1-4d21-a671-8db3b359303b_watermark.png`
+- `img_upload_web/outputs/8a663cce-cfed-4de2-bcab-f2f7145936b7_watermark.jpg`
+- `img_upload_web/outputs/a6ff799e-b4a3-476d-a816-aeefe6f27b8c_watermark.png`
+- `img_upload_web/outputs/b1a9a651-ef5c-4430-9f47-822d3b049458_watermark.png`
+- `img_upload_web/outputs/c61785ba-9477-4872-a10d-f42034d78dfe_watermark.png`
+- `img_upload_web/outputs/ca7ef0be-0555-417b-97f0-15a1f0f7c215_watermark.jpg`
+- `img_upload_web/outputs/ec517a3d-df79-44eb-8404-3c9fbe5d2e49_watermark.jpg`
+- `img_upload_web/outputs/ede6fda6-673c-4663-a00e-89a401995bd2_watermark.png`
+- `img_upload_web/uploads/2f509308-7c18-4def-b5bc-4fba2a2c4cb0_sample.png`
+- `img_upload_web/uploads/57a3ace6-21e1-4d21-a671-8db3b359303b_sample.png`
+- `img_upload_web/uploads/ca7ef0be-0555-417b-97f0-15a1f0f7c215_sample.jpg`
+- `p5-test-reports/run-n6ythbsw/results.json`
+- `pod_system_tester/MODEL_COVERAGE.md`
+- `pod_system_tester/README.md`
+- `pod_system_tester/app.py`
+- `pod_system_tester/config.py`
+- `pod_system_tester/mock_system.py`
+- `pod_system_tester/openapi/system_test_endpoints.yaml`
+- `pod_system_tester/openapi/tester.yaml`
+- `pod_system_tester/report_check.py`
+- `pod_system_tester/selftest/test_system_endpoints.py`
+- `pod_system_tester/selftest/test_tester.py`
+- `pod_system_tester/suite.py`
+- `pod_system_tester/tester_state.db`
+- `project.yaml`
+- `requirements.txt`
+- `updated_project.yaml`
+- `watermark_service/__init__.py`
+- `watermark_service/code_coverage.py`
+- `watermark_service/main.py`
+
+Previously approved tracked changes restored from the stash (the `audiotest/` removals are the existing relocation into `group5_tests/audio_evaluation/`, not discarded evidence):
+
+- `audiotest/report.txt`
+- `audiotest/results/20261118-160051-592/exact-100mb.json`
+- `audiotest/results/20261118-160051-592/exact-100mb.log`
+- `audiotest/results/20261118-160051-592/librispeech.log`
+- `audiotest/results/20261118-160051-592/librispeech/results.jsonl`
+- `audiotest/results/20261118-160051-592/librispeech/summary.json`
+- `audiotest/results/20261118-160051-592/repeatability.json`
+- `audiotest/results/20261118-160051-592/server-error.log`
+- `audiotest/results/20261118-160051-592/server.log`
+- `audiotest/results/20261118-162030-612/librispeech.log`
+- `audiotest/results/20261118-162030-612/librispeech/results.jsonl`
+- `audiotest/results/20261118-162030-612/server-error.log`
+- `audiotest/results/20261118-162030-612/server.log`
+- `audiotest/results/20261118-162248-719/exact-100mb.json`
+- `audiotest/results/20261118-162248-719/exact-100mb.log`
+- `audiotest/results/20261118-162248-719/librispeech.log`
+- `audiotest/results/20261118-162248-719/librispeech/results.jsonl`
+- `audiotest/results/20261118-162248-719/librispeech/summary.json`
+- `audiotest/results/20261118-162248-719/server-error.log`
+- `audiotest/results/20261118-162248-719/server.log`
+- `audiotest/run-audio-tests.ps1`
+- `audiotest/run-exact-100mb.cjs`
+- `audiotest/run-librispeech.py`
+- `docs/diagrams/build_processing.py`
+- `docs/diagrams/system-processing-audio.svg`
+- `docs/diagrams/system-processing-video.svg`
+- `docs/diagrams/system-processing.png`
+- `docs/diagrams/system-processing.svg`
+- `group5_tests/README.md`
+
+- Changed `JOURNAL.md` by appending this entry; prior entries are unchanged.
+
+**Why:** The user requested pulling newer main while preserving existing work and asked whether existing models could be reused for final Q2.1. Incoming main renames `project.yaml` to `updated_project.yaml` (v0.2.1), adds line/model coverage support, and updates tester documentation. The recommendation is to reuse the existing workflow/processing models with the approved strength-20 corrections and reference the existing architecture, hosting, and dependency records. No new diagram or product behavior was introduced by this turn.
+
+**Verified:** Fresh `watermarking-local` Docker build passed. With two CPUs, a 1 GiB cap, the checkout mounted read-only, and isolated temporary application/tester state, application/tester/evaluation checks passed 155 tests (zero skips) in 118.48 seconds; separate release checks passed 13 tests plus four subtests in 3.57 seconds; image integration passed four tests in 2.027 seconds. Image integration emitted the previously observed unclosed-file ResourceWarnings. Restored tracked paths match the preservation stash; source audio and working corpus reports remain ignored. Evidence is retained outside Git under `%TEMP%/watermark-pull-check-20261212-230209/` (`application.xml`, `release.xml`, and `verification.log`). No commit, push, or deployment was performed.
+
+---
 
 ## December 12, 2026, 11:21 PM EST: First GitHub CI run recorded; two CI fixes
 
@@ -487,27 +574,84 @@ runs with the new one, which would confuse anyone citing it as evidence.
   push.
 
 ---
+## December 13, 2026, 09:45:42 PM EST (UTC-05:00): Final audio evaluation delivery and integrated release verification
+**When:** December 13, 2026, 09:45:42 PM EST (UTC-05:00)
+**What:** Preserved pending work in a retained stash, fast-forwarded main from `a96d607` to `5ed2ed8`, and restored the pending files. The journal-only restoration conflict was resolved by retaining both sets of entries. No original assignment evidence or old workspace was discarded.
+Files included in this delivery (R = preserved relocation, A = addition, M = update):
+- M: `JOURNAL.md`
+- M: `README.md`
+- M: `deploy/ENDPOINT_REGISTRY.md`
+- M: `docs/diagrams/build_processing.py`
+- M: `docs/diagrams/system-processing-audio.svg`
+- M: `docs/diagrams/system-processing-video.svg`
+- M: `docs/diagrams/system-processing.png`
+- M: `docs/diagrams/system-processing.svg`
+- M: `group5_tests/README.md`
+- A: `group5_tests/audio_evaluation/.gitignore`
+- A: `group5_tests/audio_evaluation/README.md`
+- A: `group5_tests/audio_evaluation/evaluate_fsd50k.py`
+- A: `group5_tests/audio_evaluation/fsd50k-pilot.json`
+- A: `group5_tests/audio_evaluation/pilot-summary-2026-12-09.json`
+- A: `group5_tests/audio_evaluation/prepare_fsd50k.py`
+- R: `audiotest/report.txt` -> `group5_tests/audio_evaluation/report.txt`
+- R: `audiotest/results/20261118-160051-592/exact-100mb.json` -> `group5_tests/audio_evaluation/results/20261118-160051-592/exact-100mb.json`
+- R: `audiotest/results/20261118-160051-592/exact-100mb.log` -> `group5_tests/audio_evaluation/results/20261118-160051-592/exact-100mb.log`
+- R: `audiotest/results/20261118-160051-592/librispeech.log` -> `group5_tests/audio_evaluation/results/20261118-160051-592/librispeech.log`
+- R: `audiotest/results/20261118-160051-592/librispeech/results.jsonl` -> `group5_tests/audio_evaluation/results/20261118-160051-592/librispeech/results.jsonl`
+- R: `audiotest/results/20261118-160051-592/librispeech/summary.json` -> `group5_tests/audio_evaluation/results/20261118-160051-592/librispeech/summary.json`
+- R: `audiotest/results/20261118-160051-592/repeatability.json` -> `group5_tests/audio_evaluation/results/20261118-160051-592/repeatability.json`
+- R: `audiotest/results/20261118-160051-592/server-error.log` -> `group5_tests/audio_evaluation/results/20261118-160051-592/server-error.log`
+- R: `audiotest/results/20261118-160051-592/server.log` -> `group5_tests/audio_evaluation/results/20261118-160051-592/server.log`
+- R: `audiotest/results/20261118-162030-612/librispeech.log` -> `group5_tests/audio_evaluation/results/20261118-162030-612/librispeech.log`
+- R: `audiotest/results/20261118-162030-612/librispeech/results.jsonl` -> `group5_tests/audio_evaluation/results/20261118-162030-612/librispeech/results.jsonl`
+- R: `audiotest/results/20261118-162030-612/server-error.log` -> `group5_tests/audio_evaluation/results/20261118-162030-612/server-error.log`
+- R: `audiotest/results/20261118-162030-612/server.log` -> `group5_tests/audio_evaluation/results/20261118-162030-612/server.log`
+- R: `audiotest/results/20261118-162248-719/exact-100mb.json` -> `group5_tests/audio_evaluation/results/20261118-162248-719/exact-100mb.json`
+- R: `audiotest/results/20261118-162248-719/exact-100mb.log` -> `group5_tests/audio_evaluation/results/20261118-162248-719/exact-100mb.log`
+- R: `audiotest/results/20261118-162248-719/librispeech.log` -> `group5_tests/audio_evaluation/results/20261118-162248-719/librispeech.log`
+- R: `audiotest/results/20261118-162248-719/librispeech/results.jsonl` -> `group5_tests/audio_evaluation/results/20261118-162248-719/librispeech/results.jsonl`
+- R: `audiotest/results/20261118-162248-719/librispeech/summary.json` -> `group5_tests/audio_evaluation/results/20261118-162248-719/librispeech/summary.json`
+- R: `audiotest/results/20261118-162248-719/server-error.log` -> `group5_tests/audio_evaluation/results/20261118-162248-719/server-error.log`
+- R: `audiotest/results/20261118-162248-719/server.log` -> `group5_tests/audio_evaluation/results/20261118-162248-719/server.log`
+- R: `audiotest/run-audio-tests.ps1` -> `group5_tests/audio_evaluation/run-audio-tests.ps1`
+- R: `audiotest/run-exact-100mb.cjs` -> `group5_tests/audio_evaluation/run-exact-100mb.cjs`
+- R: `audiotest/run-librispeech.py` -> `group5_tests/audio_evaluation/run-librispeech.py`
+- A: `group5_tests/audio_evaluation/test_evaluation.py`
+- M: `hostingInfo.md`
+- M: `scripts/RELEASING.md`
 
-## December 13, 2026, 1:14 PM EST: Tester README, cross-team run instructions
+Upstream files integrated without reverting teammate work:
+- `.github/workflows/p5-integration.yml`
+- `.gitignore`
+- `JOURNAL.md`
+- `ci/bandit-baseline.json`
+- `docs/static-analysis.md`
+- `p5-test-reports/ourTest.json`
+- `p5-test-reports/report_657d7503-fe68-43fa-9737-33cd516c6416.json`
+- `p5-test-reports/run-6ah82_dp/results.json`
+- `p5_test_integration.py`
+- `pod_system_tester/MODEL_COVERAGE.md`
+- `pod_system_tester/README.md`
+- `pod_system_tester/app.py`
+- `pod_system_tester/config.py`
+- `pod_system_tester/fixtures/corrupt.mp4`
+- `pod_system_tester/fixtures/edge_144p.mp4`
+- `pod_system_tester/fixtures/edge_30s.mp4`
+- `pod_system_tester/fixtures/edge_4k.mp4`
+- `pod_system_tester/fixtures/edge_60fps.mp4`
+- `pod_system_tester/fixtures/edge_short.mp4`
+- `pod_system_tester/make_fixtures.py`
+- `pod_system_tester/mock_system.py`
+- `pod_system_tester/openapi/tester.yaml`
+- `pod_system_tester/run_remote.py`
+- `pod_system_tester/selftest/test_system_endpoints.py`
+- `pod_system_tester/selftest/test_tester.py`
+- `pod_system_tester/suite.py`
+- `project.yaml`
+- `requirements-ci.txt`
+- `requirements.txt`
+- `ruff.toml`
 
-**What:** Added a section to `pod_system_tester/README.md`, "Running our
-tester against another team's system". It covers:
-
-- the steps before a run: redeploy, get the other team's URL, check the
-  allowed hosts, and tell the other team;
-- the `run_remote` command, using our Lightsail tester;
-- where the results end up: the terminal, `report_<session_id>.json`, and
-  `GET /test/report` on Lightsail;
-- how to read `fail` and `error` results in a cross-team report.
-
-I also updated the "Last updated" date and the change history.
-
-**Why:** The user asked to record these instructions in the README, to
-prepare the Phase 6 Q6 cross-team runs with Group 4. While checking
-`deploy/ENDPOINT_REGISTRY.md` I found that the hosted tester only accepts
-targets in `TESTER_ALLOWED_HOSTS`. That step was missing from my earlier
-chat instructions, so the README includes it.
-
-**Verified:** No code changed, and nothing was sent to any service. The
-command's flags and output lines match `run_remote.py`, and
-`report_*.json` is in `.gitignore`.
+**Why:** Deliver the approved real-audio pilot and historical evaluation relocation, correct the audio/video processing models to strength 20, distinguish the pod contract (`project.yaml` v0.2.0) from the implementation description (`updated_project.yaml` v0.2.1), and record current verification without claiming an unknown AWS source/image identity. The release instructions now use the renamed test directory and the group test guide identifies the 40-check suite.
+**Verified:** Fresh Linux/amd64 `watermarking-final:local` build succeeded with Pillow 13.0.0. Under two CPUs and a 1 GiB cap, the combined application, tester, evaluation-tooling, image, and release checks passed 183 tests plus 8 subtests with zero skips in 167.02 seconds. The same image running through Gunicorn/HTTP passed all 40 pod-suite checks with `--strict`; its temporary container was stopped and removed after retaining the report and logs. Ruff, the configured Bandit gate, dependency audit (zero known vulnerabilities), frontend JS syntax, and staged whitespace checks passed. All diagram SVGs parse. Content of all 23 legacy evaluation files is preserved after accounting for Git line endings, except the approved runner-relative Python path change. The retained December 9 pilot audio-module hash matches the current source; the full corpus evaluation was not rerun.
+Public validation on December 13, 2026, 9:40:45-9:43:29 PM EST passed seven focused release checks and 40/40 hosted pod-suite checks. This is own-system evidence, not independent/cross-team compatibility. AWS CLI/profile access is unavailable here, so the active AWS deployment/image/source/capacity could not be identified; no redeployment or AWS configuration change has been made. Evidence is retained privately outside Git under `%TEMP%/watermark-final-release-20261213-213754/`. Manual audio files, downloaded corpus files, generated run media, credentials, and raw new release reports are excluded from the commit.

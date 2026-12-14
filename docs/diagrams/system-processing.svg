@@ -148,7 +148,7 @@
     <text x="455.0" y="1166.6100000000001" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#252c35">
       <tspan x="455.0" dy="0">Embed application's</tspan>
       <tspan x="455.0" dy="17.55">128-bit message</tspan>
-      <tspan x="455.0" dy="17.55">audiowmark; strength 10</tspan>
+      <tspan x="455.0" dy="17.55">audiowmark; strength 20</tspan>
     </text>
     <polyline points="455,1230 455,1270" fill="none" stroke="#414a55" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
     <rect x="345" y="1270" width="220" height="100" fill="white" stroke="#8291a8" stroke-width="1.6" />
@@ -422,7 +422,7 @@
       <tspan x="310.0" dy="0">Extract source audio as PCM WAV</tspan>
       <tspan x="310.0" dy="17.55">Record whether audio verification is required</tspan>
       <tspan x="310.0" dy="17.55">Non-silent source + video &gt;=5 s: required</tspan>
-      <tspan x="310.0" dy="17.55">Attempt audiowmark embedding; strength 10</tspan>
+      <tspan x="310.0" dy="17.55">Attempt audiowmark embedding; strength 20</tspan>
     </text>
     <polyline points="80,1427 55,1427 55,1740 80,1740" fill="none" stroke="#e52b35" stroke-width="1.8" marker-end="url(#video-detail-arrow)" />
     <text x="65" y="1670" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#e52b35">

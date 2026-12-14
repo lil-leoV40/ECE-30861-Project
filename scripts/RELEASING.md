@@ -208,12 +208,15 @@ there. All our deployment operations remain in the selected Region, us-east-2.
 ```text
 python scripts/lightsail_release.py plan
 python -m unittest discover -s scripts/tests -v
-python -m pytest tester/selftest -q
+python -m pytest group5_tests pod_system_tester/selftest -q -rs --import-mode=importlib
 python -m unittest -v test_hosted_integration.py
 ```
 
-`plan` prints instructions only: no AWS calls or changes. At the deployment 5 source version, expect 11 workflow tests, 40 tester self-tests,
-and 4 application integration tests to pass. Counts can change as the project evolves; investigate failures.
+`plan` prints instructions only: no AWS calls or changes. The deployment 5 record
+had 11 workflow tests, 40 tester self-tests, and 4 application integration tests;
+these are historical counts. The combined pytest command above also includes
+the newer audio, video, and evaluation-tooling checks. Investigate failures and
+unexpected skips rather than expecting the old counts.
 The workflow tests use simulated AWS responses and a temporary local HTTP server.
 They do not build a container or deploy. Image checks send the demo API's required
 `ai_status=both` and `ai_tools=stable_diffusion,firefly` survey fields. These manual checks are not GitHub CI.

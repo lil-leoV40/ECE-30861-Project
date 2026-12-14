@@ -1,0 +1,265 @@
+{
+    "dataset":  "FSD50K v1.0 evaluation split",
+    "dataset_url":  "https://zenodo.org/records/4060432",
+    "dataset_license":  "CC-BY; individual clip licenses recorded below",
+    "selection":  "Ascending numeric ID per target, CC0/CC-BY only, distinct uploaders; exclude Speech_synthesizer; no filtering by watermark outcomes",
+    "minimum_seconds":  10,
+    "targets":  [
+                    [
+                        "speech",
+                        "Male_speech_and_man_speaking"
+                    ],
+                    [
+                        "speech",
+                        "Female_speech_and_woman_speaking"
+                    ],
+                    [
+                        "speech",
+                        "Speech"
+                    ],
+                    [
+                        "music",
+                        "Piano"
+                    ],
+                    [
+                        "music",
+                        "Acoustic_guitar"
+                    ],
+                    [
+                        "music",
+                        "Music"
+                    ],
+                    [
+                        "environment",
+                        "Rain"
+                    ],
+                    [
+                        "environment",
+                        "Wind"
+                    ],
+                    [
+                        "environment",
+                        "Traffic_noise_and_roadway_noise"
+                    ]
+                ],
+    "metadata_sha256":  {
+                            "FSD50K.ground_truth.zip":  "db2396260a7b1fb06feb6ccac71685794fc89917d71c3a8d64a1de85c2cc0ebf",
+                            "FSD50K.metadata.zip":  "9a738e032546f9a2c6e3d04566928d04a65fb79b422cc9d78bb781723537bd19"
+                        },
+    "samples":  [
+                    {
+                        "id":  "8380",
+                        "category":  "speech",
+                        "selection_label":  "Male_speech_and_man_speaking",
+                        "labels":  [
+                                       "Male_speech_and_man_speaking",
+                                       "Train",
+                                       "Speech",
+                                       "Human_voice",
+                                       "Rail_transport",
+                                       "Vehicle"
+                                   ],
+                        "file":  "8380.wav",
+                        "sha256":  "c26ec6c5c85c2e7615bc5304bcdd6ac754b65b00f526d027c74a86999e034fdd",
+                        "duration_seconds":  12.527142857142858,
+                        "channels":  1,
+                        "sample_rate":  44100,
+                        "source_url":  "https://freesound.org/s/8380/",
+                        "title":  "4th and king.wav",
+                        "license":  "http://creativecommons.org/licenses/by/3.0/",
+                        "uploader":  "LS"
+                    },
+                    {
+                        "id":  "13647",
+                        "category":  "speech",
+                        "selection_label":  "Female_speech_and_woman_speaking",
+                        "labels":  [
+                                       "Male_speech_and_man_speaking",
+                                       "Female_speech_and_woman_speaking",
+                                       "Chatter",
+                                       "Speech",
+                                       "Human_voice",
+                                       "Human_group_actions"
+                                   ],
+                        "file":  "13647.wav",
+                        "sha256":  "8028b144837e04c6832925ccbcc43f32c834c966dc14b5a6405f838146b14bf7",
+                        "duration_seconds":  10.658843537414967,
+                        "channels":  1,
+                        "sample_rate":  44100,
+                        "source_url":  "https://freesound.org/s/13647/",
+                        "title":  "foodmarket_1.aif",
+                        "license":  "http://creativecommons.org/publicdomain/zero/1.0/",
+                        "uploader":  "Heigh-hoo"
+                    },
+                    {
+                        "id":  "99",
+                        "category":  "speech",
+                        "selection_label":  "Speech",
+                        "labels":  [
+                                       "Chatter",
+                                       "Chewing_and_mastication",
+                                       "Chirp_and_tweet",
+                                       "Traffic_noise_and_roadway_noise",
+                                       "Child_speech_and_kid_speaking",
+                                       "Human_group_actions",
+                                       "Bird_vocalization_and_bird_call_and_bird_song",
+                                       "Bird",
+                                       "Wild_animals",
+                                       "Animal",
+                                       "Motor_vehicle_(road)",
+                                       "Vehicle",
+                                       "Speech",
+                                       "Human_voice"
+                                   ],
+                        "file":  "99.wav",
+                        "sha256":  "b01a9ac2e070e1cc9b62779ca821825bb559fbe1463e3230846947e68b5913f2",
+                        "duration_seconds":  14.814331065759637,
+                        "channels":  1,
+                        "sample_rate":  44100,
+                        "source_url":  "https://freesound.org/s/99/",
+                        "title":  "manzana_exterior.wav",
+                        "license":  "http://creativecommons.org/licenses/by/3.0/",
+                        "uploader":  "plagasul"
+                    },
+                    {
+                        "id":  "58362",
+                        "category":  "music",
+                        "selection_label":  "Piano",
+                        "labels":  [
+                                       "Mallet_percussion",
+                                       "Chime",
+                                       "Piano",
+                                       "Musical_instrument",
+                                       "Percussion",
+                                       "Music",
+                                       "Bell",
+                                       "Keyboard_(musical)",
+                                       "Bowed_string_instrument"
+                                   ],
+                        "file":  "58362.wav",
+                        "sha256":  "7f5c840b308db61c391f23a03c7c38467aafd2919c6d16e935f25fecc763312d",
+                        "duration_seconds":  21.36235827664399,
+                        "channels":  1,
+                        "sample_rate":  44100,
+                        "source_url":  "https://freesound.org/s/58362/",
+                        "title":  "song195.wav",
+                        "license":  "http://creativecommons.org/publicdomain/zero/1.0/",
+                        "uploader":  "crescendo"
+                    },
+                    {
+                        "id":  "30170",
+                        "category":  "music",
+                        "selection_label":  "Acoustic_guitar",
+                        "labels":  [
+                                       "Acoustic_guitar",
+                                       "Strum",
+                                       "Guitar",
+                                       "Plucked_string_instrument",
+                                       "Musical_instrument",
+                                       "Music"
+                                   ],
+                        "file":  "30170.wav",
+                        "sha256":  "8d7559f959a8a7072bc7f3f23f4999d3110c9b9019125c3c47e2f84f5e6ba0f9",
+                        "duration_seconds":  14.0,
+                        "channels":  1,
+                        "sample_rate":  44100,
+                        "source_url":  "https://freesound.org/s/30170/",
+                        "title":  "d_flat_minor_chord.wav",
+                        "license":  "http://creativecommons.org/publicdomain/zero/1.0/",
+                        "uploader":  "UncleSigmund"
+                    },
+                    {
+                        "id":  "1290",
+                        "category":  "music",
+                        "selection_label":  "Music",
+                        "labels":  [
+                                       "Musical_instrument",
+                                       "Music"
+                                   ],
+                        "file":  "1290.wav",
+                        "sha256":  "c25675b4866d6677adc759238f0c35d4c9c47e546ba2942eeb4f170edb37f8ab",
+                        "duration_seconds":  19.802925170068026,
+                        "channels":  1,
+                        "sample_rate":  44100,
+                        "source_url":  "https://freesound.org/s/1290/",
+                        "title":  "140903G.mp3",
+                        "license":  "http://creativecommons.org/licenses/by/3.0/",
+                        "uploader":  "Freed"
+                    },
+                    {
+                        "id":  "2525",
+                        "category":  "environment",
+                        "selection_label":  "Rain",
+                        "labels":  [
+                                       "Thunder",
+                                       "Chirp_and_tweet",
+                                       "Rain",
+                                       "Water",
+                                       "Thunderstorm",
+                                       "Bird_vocalization_and_bird_call_and_bird_song",
+                                       "Bird",
+                                       "Wild_animals",
+                                       "Animal"
+                                   ],
+                        "file":  "2525.wav",
+                        "sha256":  "97270b0ec5aac8a30b4d63162108bccfbf82714f0b6db74eda088ea825fc2429",
+                        "duration_seconds":  25.067641723356008,
+                        "channels":  1,
+                        "sample_rate":  44100,
+                        "source_url":  "https://freesound.org/s/2525/",
+                        "title":  "rbh thunder_03.wav",
+                        "license":  "http://creativecommons.org/licenses/by/3.0/",
+                        "uploader":  "RHumphries"
+                    },
+                    {
+                        "id":  "16783",
+                        "category":  "environment",
+                        "selection_label":  "Wind",
+                        "labels":  [
+                                       "Thunder",
+                                       "Chirp_and_tweet",
+                                       "Wind",
+                                       "Rain",
+                                       "Water",
+                                       "Thunderstorm",
+                                       "Bird_vocalization_and_bird_call_and_bird_song",
+                                       "Bird",
+                                       "Wild_animals",
+                                       "Animal"
+                                   ],
+                        "file":  "16783.wav",
+                        "sha256":  "eca8606270b395d22a50490654b429d7e0ea0fac218e05c3cdf54d4272c08ebb",
+                        "duration_seconds":  14.272539682539682,
+                        "channels":  1,
+                        "sample_rate":  44100,
+                        "source_url":  "https://freesound.org/s/16783/",
+                        "title":  "sw_thunder_02.wav",
+                        "license":  "http://creativecommons.org/licenses/by/3.0/",
+                        "uploader":  "jppi_Stu"
+                    },
+                    {
+                        "id":  "23710",
+                        "category":  "environment",
+                        "selection_label":  "Traffic_noise_and_roadway_noise",
+                        "labels":  [
+                                       "Knock",
+                                       "Stream",
+                                       "Traffic_noise_and_roadway_noise",
+                                       "Water",
+                                       "Motor_vehicle_(road)",
+                                       "Vehicle",
+                                       "Door",
+                                       "Domestic_sounds_and_home_sounds"
+                                   ],
+                        "file":  "23710.wav",
+                        "sha256":  "5e610d3600adb21a612e940bf3266221df41863ddee0c0cf7035ecf429d971a9",
+                        "duration_seconds":  11.174603174603174,
+                        "channels":  1,
+                        "sample_rate":  44100,
+                        "source_url":  "https://freesound.org/s/23710/",
+                        "title":  "waterrunning.wav",
+                        "license":  "http://creativecommons.org/licenses/by/3.0/",
+                        "uploader":  "hazure"
+                    }
+                ]
+}

@@ -1,5 +1,9 @@
 # Live AWS application — deployment 5
 
+This is the historical October 31 deployment record. See the December 13 public
+validation below for newer observed behavior; that validation does not identify
+the currently deployed source commit, AWS deployment version, or image.
+
 Updated October 31, 2026 from the successful release evidence.
 
 ## Release identity
@@ -116,3 +120,25 @@ workflow does not delete them. Keep the service while teammates/graders need it.
 Deleting the service stops its ongoing service charges; disabling it does not.
 Deleting hosting and temporary data is a separate team decision, not an automatic
 part of release. No cleanup was performed by this documentation update.
+
+## Public validation - December 13, 2026
+
+From 9:40:45 PM to 9:43:29 PM EST (02:40:45-02:43:29 UTC on December 14),
+`scripts/lightsail_release.py validate` checked the existing public service.
+All seven focused release checks passed. The hosted tester's full suite reported
+40 passed, zero failed, zero errors, and zero skips, covering image/audio/video
+embedding and detection, survey/error handling, and the tester's video boundaries.
+These are fixture-based observations, not arbitrary-media accuracy or a full
+contract/security audit, and they are not bilateral cross-team evidence.
+
+Reports are retained outside Git at
+`%TEMP%/watermark-final-release-20261213-213754/public-before/20261214T024045-791307/`
+(`release.json`, `full-suite.json`, and `full-suite-output.txt`).
+
+The AWS deployment version, registered image, source commit, current capacity,
+and plan were not inspected: this computer has no available AWS CLI/profile setup.
+The old deployment 5 identity above must not be treated as current solely because
+the URL is unchanged. No new deployment or AWS configuration change was performed
+by this validation. Pending evaluation/model/documentation changes do not alter
+the application image's runtime code; verify the live image before deciding
+whether a replacement is needed.

@@ -139,7 +139,7 @@ def audio_model():
     link(root,[(80,1010),(55,1010),(55,1100),(190,1100),(190,1130)],"Yes",(90,1090),"#079447")
     link(root,[(540,1010),(565,1010),(565,1100),(455,1100),(455,1130)],"No",(530,1090),"#e52b35")
     box(root,80,1130,220,85,["Copy original encoded file", "without re-encoding"],size=13)
-    box(root,345,1130,220,100,["Embed application's", "128-bit message", "audiowmark; strength 10"],size=13)
+    box(root,345,1130,220,100,["Embed application's", "128-bit message", "audiowmark; strength 20"],size=13)
     link(root,[(455,1230),(455,1270)])
     box(root,345,1270,220,100,["Save marked audio", "WAV: marked PCM WAV", "MP3: encode at 192 kbps"],size=13)
     link(root,[(190,1215),(190,1400),(310,1400)],head=False)
@@ -210,7 +210,7 @@ def video_model():
     diamond(root,80,1375,460,105,["Does the source contain", "an audio track?"])
     link(root,[(310,1480),(310,1530)],"Yes",(336,1512),"#079447")
     box(root,80,1530,460,120,["Extract source audio as PCM WAV", "Record whether audio verification is required",
-                            "Non-silent source + video >=5 s: required", "Attempt audiowmark embedding; strength 10"],size=13)
+                            "Non-silent source + video >=5 s: required", "Attempt audiowmark embedding; strength 20"],size=13)
     link(root,[(80,1427),(55,1427),(55,1740),(80,1740)],"No",(65,1670),"#e52b35")
     link(root,[(310,1650),(310,1690)])
     box(root,80,1690,460,100,["Produce final MP4", "Combine marked video and 192 kbps AAC audio",

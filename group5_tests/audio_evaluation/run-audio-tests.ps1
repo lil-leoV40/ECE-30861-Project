@@ -16,7 +16,7 @@ $env:AUDIO_TEST_DATA = (Resolve-Path -LiteralPath $InputDirectory).Path
 $env:AUDIO_TEST_URL = "http://127.0.0.1:${Port}"
 $env:AUDIO_TEST_RESULTS = $results
 $env:AUDIO_TEST_PLAYWRIGHT = $PlaywrightModule
-$python = Join-Path $PSScriptRoot '../.venv/Scripts/python.exe'
+$python = Join-Path $PSScriptRoot '../../.venv/Scripts/python.exe'
 $docker = Start-Process -FilePath wsl.exe -ArgumentList "-d $Distribution -u root -- bash -lc `"docker run --rm --name $container -p '127.0.0.1:${Port}:8000' $Image`"" -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $results 'server.log') -RedirectStandardError (Join-Path $results 'server-error.log')
 try {
     $ready = $false

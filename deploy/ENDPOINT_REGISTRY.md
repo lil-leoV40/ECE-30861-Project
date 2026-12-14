@@ -3,6 +3,12 @@
 Verified October 31, 2026. These are repository notes; updating this file does not
 update the class spreadsheet or the pod's shared document.
 
+The table below is historical. On December 13, 2026, the same public URLs passed
+seven release smoke checks and all 40 hosted pod-suite checks. The active AWS
+deployment/image/source identity remains unverified; do not assume deployment 5
+is still current. See the newer validation entry in `../hostingInfo.md` and
+`../pod_system_tester/README.md` for the current tester's contract and behavior.
+
 | Field | Value |
 |---|---|
 | System base URL | https://watermarking-photos.yawvjzrj1m7q6.us-east-2.cs.amazonlightsail.com/system |
