@@ -50,12 +50,20 @@ The root Dockerfile includes its license and corresponding upstream source archi
 under `/usr/local/share/licenses/audiowmark/`. Distribution and attribution details
 should be reviewed alongside the team's project licensing.
 
-Contract limitation: `project.yaml` still requires image survey fields for every
-embedding request, although audio requests accept only the file. Image/video
-requests use the survey; audio uses a fixed application marker. Coordinate those schema changes with the API owner before claiming
-full contract conformance. MP4 support and its limits are described below.
+Contract versions: `project.yaml` v0.2.0 is the pod contract checked by the tester,
+as recorded in `pod_system_tester/README.md`. `updated_project.yaml` v0.2.1
+documents this implementation's bounded MP4 extensions; it is not the tester's
+shared-contract baseline. Both specifications require survey fields for embedding,
+but audio requests neither require nor encode them: audio uses a fixed application
+marker. Image/video requests use the survey. This remains a documented
+contract discrepancy, not an agreed schema change. MP4 limits are described below.
 
 ## Last verified AWS release — October 31, 2026
+
+Newer public validation on December 13, 2026 passed all seven release smoke checks
+and all 40 hosted pod-suite checks. The active AWS deployment/image/source identity
+was not inspected. The deployment 5 identity below remains a historical record;
+see [hostingInfo.md](hostingInfo.md#public-validation---december-13-2026).
 
 Deployment **5** was released and validated on **October 31, 2026**.
 
@@ -78,7 +86,8 @@ In that recorded AWS release, audio/video processing was unavailable. Custom
 text payloads were rejected; that release used survey-derived payloads. The tester reflects that schema and is not
 a drop-in tester for the earlier text-payload contract. Pod agreement on shared
 inputs and test oracles still needs to be confirmed; a repository merge does not
-establish that agreement. See `project.yaml` for the current API description.
+establish that agreement. See `project.yaml` for the tester's pod-contract baseline
+and `updated_project.yaml` for this checkout's implementation description.
 
 ## Run locally — macOS or Windows
 

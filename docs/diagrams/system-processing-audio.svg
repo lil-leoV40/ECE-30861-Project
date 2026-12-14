@@ -136,7 +136,7 @@
   <text x="455.0" y="1166.6100000000001" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="normal" fill="#252c35">
     <tspan x="455.0" dy="0">Embed application's</tspan>
     <tspan x="455.0" dy="17.55">128-bit message</tspan>
-    <tspan x="455.0" dy="17.55">audiowmark; strength 10</tspan>
+    <tspan x="455.0" dy="17.55">audiowmark; strength 20</tspan>
   </text>
   <polyline points="455,1230 455,1270" fill="none" stroke="#414a55" stroke-width="1.8" marker-end="url(#audio-detail-arrow)" />
   <rect x="345" y="1270" width="220" height="100" fill="white" stroke="#8291a8" stroke-width="1.6" />

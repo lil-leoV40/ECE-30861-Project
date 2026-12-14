@@ -2,6 +2,42 @@
 
 Run commands from the repository root, not from inside this directory.
 
+## Dataset evaluation
+
+`audio_evaluation/` contains a reproducible real-audio FSD50K pilot covering
+speech, music/instruments, and environmental sounds, plus the existing real-speech
+evaluation scripts and historical reports moved from the former root-level
+`audiotest/` directory. See the [evaluation guide](audio_evaluation/README.md)
+for preparation, attribution, duration/format variants, and report interpretation.
+These scripts are separate from the pytest regression tests; running pytest
+does not automatically run the dataset evaluation.
+
+The recorded evaluation used approximately 30-second excerpts from 20 LibriSpeech
+test-clean speakers, each saved as WAV and MP3 (40 files). These are recorded
+English audiobook readings, not synthesized speech. See
+[`audio_evaluation/report.txt`](audio_evaluation/report.txt) for the historical
+results and dataset attribution. The recordings and source manifest are external
+to this repository and must be supplied separately; the committed reports do not
+establish results for the current application version.
+
+The existing Windows runner can be invoked from the repository root:
+
+```powershell
+.\group5_tests\audio_evaluation\run-audio-tests.ps1 -InputDirectory 'D:/WatermarkMp3Test'
+```
+
+Replace the example directory with your dataset location. It must contain
+`librispeech-voice-pilot/input-manifest.json`, the WAV/MP3 files referenced by that
+manifest, and `exact-100mb.wav` for the separate browser size-limit check.
+The runner expects the repository-root `.venv/Scripts/python.exe`, a running
+Docker engine accessible inside WSL distribution `Ubuntu-24.04`, the prebuilt
+`watermark-mp3-local` image, Node.js, Playwright, and Microsoft Edge. Parameters
+allow overriding the WSL distribution, image, port, Node executable, and
+Playwright module location. These prerequisites are unchanged by the move.
+New reports are written under `audio_evaluation/results/<run-id>/`.
+
+## Audio regression tests
+
 `test_audio_watermark.py` tests the audiowmark wrapper and the application's WAV
 and MP3 API. It includes real embedding/detection round trips plus controlled
 failure cases for verification, tool availability, timeouts, invalid uploads,
@@ -54,7 +90,7 @@ Docker image and build cache remain in Docker's storage.
 With the dependencies and audio tools available:
 
 ```powershell
-python -m pytest group5_tests pod_system_tester/selftest -v -rs
+python -m pytest group5_tests pod_system_tester/selftest -v -rs --import-mode=importlib
 ```
 
 For the Docker command above, replace `group5_tests/test_audio_watermark.py` with
@@ -94,6 +130,26 @@ or complete satisfaction of the audio requirement.
 
 ## Deployed-service testing
 
-These local tests are separate from the 25-operation service suite and do not
+These local tests are separate from the 40-check service suite and do not
 produce its `report_<session id>.json`. See [the tester guide](../pod_system_tester/README.md)
 for running that suite against a deployed URL.
+
+## Final integration check - December 13, 2026
+
+After integrating main through `5ed2ed8`, a fresh Linux/amd64 image
+(`watermarking-final:local`) passed 183 tests plus 8 subtests, with zero skips,
+in 167.02 seconds. The run included `group5_tests`, `pod_system_tester/selftest`,
+`test_hosted_integration.py`, and `scripts/tests`, using pytest importlib mode,
+two CPUs, a 1 GiB memory cap, isolated temporary state, and a read-only checkout.
+It tested the current audio wrapper; the full FSD50K evaluation was not rerun.
+The retained December 9 pilot's audio-module hash still matches this source.
+
+The same image, started as a real HTTP service, passed all 40 pod-suite checks
+with `--strict`. Ruff, the configured Bandit baseline gate, the Python dependency
+audit (zero known vulnerabilities), frontend JavaScript syntax, and changed-file
+whitespace checks also passed. These checks do not establish full security,
+universal watermark robustness, or independent interoperability.
+
+Raw reports are retained locally outside Git under
+`%TEMP%/watermark-final-release-20261213-213754/`, including `tests.xml`,
+`local-pod-suite.json`, `static-checks.log`, and `pip-audit.json`.
